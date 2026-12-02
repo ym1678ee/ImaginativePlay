@@ -205,3 +205,56 @@ Claude 대화 정리: 라이다 브릿지 개발 (이머시브 미디어아트 �
   무입력 타임아웃 진행, 장시간 가동 로그, 재시작 스크립트
 - Claude가 만들 수 있는 것: 파이썬 쪽(타임아웃 진행, 로그, 재시작 스크립트).
   TD 쪽은 설정 가이드 문서로 정리 가능
+
+
+12. 웹캠 .toe 전달과 TD 병합 준비 (12/3)
+---------------------------------------------------------------
+- 웹캠 담당자가 구현 테스트를 마친 .toe를 전달. 사용자가 병합과 TD 작업을 직접 맡음.
+  .toe 파일은 작업 폴더에 없고 바이너리라 Claude가 열 수 없음. 스크린샷과 붙여넣은
+  스크립트로만 분석함
+- 웹캠 네트워크 구성: MediaPipe 플러그인(face/hand/pose/object tracking 등 예제 묶음) +
+  pose_in -> pose_sel -> swing_out -> swing_logic/count_event -> pirate_switch -> over -> wall_out.
+  웹캠은 Spout(videodevin1 -> syphonspoutout1)로 MediaPipe에 입력
+- 확인된 구동 구조 [확인: count_event 스크립트]:
+  swing_out(count 채널) -> count_event(CHOP Execute, onValueChange) -> pirate_switch.par.index
+  count 0=대기(idle1), 1=휘청(hit2, 1.0초 뒤 복귀), 2=크게 휘청(hit3, 1.5초 뒤 복귀),
+  3 이상=쓰러짐+엄마 목소리(fall4). 웹캠이 해적을 구동하는 구조
+- 발견한 문제 [웹캠 쪽, 라이다와 무관]: count_event가 찾는 노드 이름이 실제 이름과 다름
+  (pirate_idle/idle1, pirate_hit1/hit2, pirate_hit2/hit3, pirate_fall/fall4, mom_voice는 미확인).
+  play()는 op가 None이면 오류 없이 넘어가므로 Index만 바뀌고 클립이 재생 안 될 수 있음.
+  MediaPipe 노드의 빨간 X(플러그인/모델 경로 추정), pirate_* 노란 경고(무비 경로 추정)는
+  원인 [미확인]. sea_loop2는 Switch 입력 목록(0~3)에 없음
+- 결정: B안. 해적 장면은 웹캠(swing -> count)이 계속 구동하고, 라이다는 별도 장면
+  (발 위치 표시, 발판 이벤트)만 구동. 라이다는 count_event/pirate_switch를 건드리지 않음.
+  (A안 라이다가 count 생성, C안 합산은 채택 안 함. /trigger/pirate는 B안에서 미사용,
+  zones.pirate_zone은 null 유지)
+- 아직 안 정해진 것: 라이다 장면과 해적 장면이 한 화면에 공존하는 방법(레이어/교대)과
+  장면 전환 상태 머신의 소유자 한 명
+
+만든 것
+- Scripts/lidar_bridge/fake_sender.py: 라이다 없이 TD 수신부를 검증하는 테스트용 OSC 송신기.
+  main.py와 같은 주소/형식. /foot/pos(10Hz), /step/zone, /trigger/pirate, /bridge/status(0.5초).
+  대화형 명령 f/d/z/p/s/walk/stop/clear/q, --demo(지그재그 자동 시연), --host/--port.
+  로컬 수신기로 검증 [확인]: 9초간 /foot/pos 111, /step/zone 5(수동 1 + 걷기 4), /trigger/pirate 1,
+  /bridge/status 12. 브릿지(main.py)와 동시 실행 금지(같은 포트)
+- TD_RECEIVER.md (프로젝트 루트): TD 수신 가이드. lidar 컨테이너 구성, OSC In DAT 콜백
+  스크립트, feet Table DAT, 발 만료(0.5초)와 브릿지 다운 감시(2초) 워치독,
+  인스턴싱 발 표시(직교 카메라, 16:9 세로 비율 보정), /step/zone 이벤트 처리, /bridge/status
+  폴백, 병합 주의, 체크리스트, 문제 해결 표.
+  [미확인] TD에서 실제로 따라 해 본 검증 없음. 스크립트의 TD 함수 사용법(row, replaceRow,
+  deleteRow 등)은 TD 버전에 따라 다를 수 있음
+
+TD 쪽과 맞춰야 할 점 (제안값, 미합의)
+- /foot/pos 좌표: 0~1, 원점 왼쪽 아래, +v 위쪽 (Claude가 정한 것, TD에서 쓰기 편한지 확인)
+- 4점 보정 targets: 투사 화면의 0.1/0.9 네 모서리에 마커를 놓는다는 가정
+- 발이 사라질 때 브릿지는 별도 메시지 없이 전송만 멈춤 -> TD가 만료 처리
+- /bridge/status 추가 자체가 팀과 합의되지 않은 항목
+
+13. 남은 일 (갱신)
+---------------------------------------------------------------
+- TD에서 TD_RECEIVER.md 따라 수신 구성하고 fake_sender로 검증 (사용자)
+- 웹캠 .toe 병합 전 노드 이름/경로 문제 정리 (웹캠 담당자와 확인)
+- 라이다 장면과 해적 장면의 공존 방식, 상태 머신 소유자 결정 (팀)
+- 파이썬 폴백(무입력 타임아웃 위치 결정 후), 장시간 가동 로그, 재시작 스크립트
+- 실측: 3m/4m/검은 신발/어린이, 지연 시간, 6시간 가동, 실제 프로젝터로 4점 보정
+- 현장에서 배경 학습과 4점 보정 다시 하기 (SITE_SETUP.md)

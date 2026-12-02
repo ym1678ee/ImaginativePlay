@@ -16,6 +16,13 @@
     "y_min": -4000,
     "y_max": 4000
   },
+  "calibration": {
+    "enabled": true,
+    "file": "calibration.json",
+    "targets": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]],
+    "capture_scans": 10,
+    "max_spread_mm": 80
+  },
   "zones": {
     "dwell_ms": 150,
     "exit_scale": 1.2,
@@ -32,6 +39,7 @@
     "file": "background.json",
     "bin_deg": 1.0,
     "tolerance_mm": 80,
+    "min_presence": 0.1,
     "learn_seconds": 5
   },
   "pipeline": {

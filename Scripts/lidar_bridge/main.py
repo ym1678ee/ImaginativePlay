@@ -7,8 +7,10 @@
   python main.py --port COM4      # 설정의 포트 덮어쓰기
   pip install pyserial numpy python-osc
 
-OSC 송신 (좌표는 센서 좌표 mm, 보정 전):
-  /foot/pos  id x y        스캔마다 현재 추적 중인 발 하나당 1개
+OSC 송신:
+  /foot/pos  id x y        스캔마다 현재 추적 중인 발 하나당 1개.
+                           calibration.json이 있으면 투사 좌표(calibrate.py로 만든 4점 보정),
+                           없으면 센서 좌표 mm. 존 판정(/step/zone)은 항상 센서 좌표 기준.
   /step/zone zone_id       존 진입 이벤트 (zones.py 규칙: 150ms 이상 머묾)
   /trigger/pirate 1        zones.pirate_zone으로 지정된 존 진입 시 (null이면 안 보냄)
   /bridge/status 0|1      센서 연결 + 최근 스캔 수신 여부 (TD가 자동 재생 전환에 사용)
@@ -18,6 +20,7 @@ import json
 import os
 import time
 
+from calibration import Calibration
 from driver import LidarDriver
 from pipeline import Pipeline
 from zones import ZoneTracker
@@ -75,6 +78,16 @@ def main():
         else:
             print("배경 파일 없음: 배경 제거 없이 실행합니다 (--learn-bg로 만들 수 있음).")
 
+    cal = None
+    ccfg = cfg["calibration"]
+    cal_path = os.path.join(HERE, ccfg["file"])
+    if not args.learn_bg and ccfg["enabled"]:
+        if os.path.exists(cal_path):
+            cal = Calibration.load(cal_path)
+            print(f"보정 적용: {cal_path}  (/foot/pos = 투사 좌표)")
+        else:
+            print("!! 보정 파일 없음: /foot/pos는 센서 좌표(mm)로 나갑니다 (python calibrate.py로 보정)")
+
     client = None
     if not args.dry and not args.learn_bg:
         from pythonosc.udp_client import SimpleUDPClient
@@ -88,7 +101,7 @@ def main():
         if args.learn_bg:
             learn_background(driver, pipe, cfg)
             return
-        run(driver, pipe, client, cfg)
+        run(driver, pipe, client, cfg, cal)
     except KeyboardInterrupt:
         print("\n종료합니다.")
     finally:
@@ -97,7 +110,7 @@ def main():
         driver.stop()
 
 
-def run(driver, pipe, client, cfg):
+def run(driver, pipe, client, cfg, cal):
     zt = make_zone_tracker(cfg)
     interval = cfg["osc"]["status_interval_s"]
     last_status = 0.0
@@ -114,7 +127,8 @@ def run(driver, pipe, client, cfg):
             feet = pipe.process(scan.angles, scan.dists)
             if client:
                 for tid, x, y, _held in feet:
-                    client.send_message("/foot/pos", [tid, float(x), float(y)])
+                    ox, oy = cal.apply(x, y) if cal else (x, y)
+                    client.send_message("/foot/pos", [tid, float(ox), float(oy)])
             for zid in zt.update(feet, scan.t):
                 print(f"*** 존 진입: zone {zid}")
                 if client:

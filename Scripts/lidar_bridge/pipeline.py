@@ -18,9 +18,10 @@ def polar_to_xy(angles_deg, dists):
 class Background:
     """각도 구간(bin)별 배경 거리. 소품/벽처럼 항상 있는 것을 발로 오인하지 않게 한다."""
 
-    def __init__(self, bin_deg=1.0, tol_mm=80.0):
+    def __init__(self, bin_deg=1.0, tol_mm=80.0, min_presence=0.1):
         self.bin_deg = bin_deg
         self.tol_mm = tol_mm
+        self.min_presence = min_presence
         self.nbins = int(round(360.0 / bin_deg))
         self.dist = np.full(self.nbins, np.nan)
 
@@ -28,13 +29,14 @@ class Background:
         return (angles / self.bin_deg).astype(int) % self.nbins
 
     def learn(self, scans):
-        """scans: [(angles, dists), ...]. bin별 중앙값, 절반 이상의 스캔에서 값이 있어야 배경으로 인정."""
+        """scans: [(angles, dists), ...]. bin별 중앙값. 스캔의 min_presence 이상에서 값이 있으면 배경으로 인정
+        (모서리나 반사가 약한 물체는 반사가 간헐적이라 절반 기준으로는 배경에서 빠진다)."""
         samples = [[] for _ in range(self.nbins)]
         for angles, dists in scans:
             ok = dists > 0
             for b, d in zip(self._bins(angles[ok]), dists[ok]):
                 samples[b].append(d)
-        need = len(scans) / 2
+        need = max(1.0, len(scans) * self.min_presence)
         for b, s in enumerate(samples):
             self.dist[b] = float(np.median(s)) if len(s) >= need else np.nan
 
@@ -111,7 +113,8 @@ class Pipeline:
     def __init__(self, cfg):
         self.cfg = cfg
         p = cfg["pipeline"]
-        self.bg = Background(cfg["background"]["bin_deg"], cfg["background"]["tolerance_mm"])
+        self.bg = Background(cfg["background"]["bin_deg"], cfg["background"]["tolerance_mm"],
+                             cfg["background"].get("min_presence", 0.1))
         self.tracker = Tracker(p["match_mm"], p["hold_frames"], p["smoothing"])
         self.use_bg = False
 

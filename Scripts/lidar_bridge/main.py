@@ -1,0 +1,136 @@
+"""라이다 브릿지: RPLIDAR C1 -> 발 좌표 -> OSC(TouchDesigner).
+
+사용법 (Scripts/lidar_bridge 폴더에서, RoboStudio는 끄고):
+  python main.py                  # 실행 (OSC 송신)
+  python main.py --dry            # OSC 없이 콘솔에만 출력
+  python main.py --learn-bg       # 빈 공간을 보고 배경(소품/벽) 학습 후 저장
+  python main.py --port COM4      # 설정의 포트 덮어쓰기
+  pip install pyserial numpy python-osc
+
+OSC 송신 (좌표는 센서 좌표 mm, 보정 전):
+  /foot/pos  id x y        스캔마다 현재 추적 중인 발 하나당 1개
+  /step/zone zone_id       존 진입 이벤트 (zones.py 규칙: 150ms 이상 머묾)
+  /trigger/pirate 1        zones.pirate_zone으로 지정된 존 진입 시 (null이면 안 보냄)
+  /bridge/status 0|1      센서 연결 + 최근 스캔 수신 여부 (TD가 자동 재생 전환에 사용)
+"""
+import argparse
+import json
+import os
+import time
+
+from driver import LidarDriver
+from pipeline import Pipeline
+from zones import ZoneTracker
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def load_config(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def make_zone_tracker(cfg):
+    z = cfg["zones"]
+    return ZoneTracker(z["list"], z["dwell_ms"], z["exit_scale"], z["retrigger_s"])
+
+
+def learn_background(driver, pipe, cfg):
+    secs = cfg["background"]["learn_seconds"]
+    print(f"배경 학습: {secs}초 동안 스캔 영역을 비워 두세요 (소품은 제자리에).")
+    scans = []
+    t_end = None
+    while t_end is None or time.time() < t_end:
+        s = driver.get_scan(timeout=1.0)
+        if s is None:
+            continue
+        if t_end is None:  # 첫 스캔이 들어온 시점부터 측정
+            t_end = time.time() + secs
+        scans.append((s.angles, s.dists))
+    pipe.bg.learn(scans)
+    path = os.path.join(HERE, cfg["background"]["file"])
+    pipe.bg.save(path)
+    print(f"저장: {path}  (스캔 {len(scans)}회, 배경이 잡힌 각도 {pipe.bg.coverage() * 100:.0f}%)")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default=os.path.join(HERE, "config.json"))
+    ap.add_argument("--port")
+    ap.add_argument("--dry", action="store_true", help="OSC 송신 없이 콘솔 출력만")
+    ap.add_argument("--learn-bg", action="store_true", help="배경 학습 후 종료")
+    args = ap.parse_args()
+
+    cfg = load_config(args.config)
+    if args.port:
+        cfg["serial"]["port"] = args.port
+    pipe = Pipeline(cfg)
+
+    bg_path = os.path.join(HERE, cfg["background"]["file"])
+    if not args.learn_bg:
+        if os.path.exists(bg_path):
+            pipe.bg.load(bg_path)
+            pipe.use_bg = True
+            print(f"배경 로드: {bg_path} (배경이 잡힌 각도 {pipe.bg.coverage() * 100:.0f}%)")
+        else:
+            print("배경 파일 없음: 배경 제거 없이 실행합니다 (--learn-bg로 만들 수 있음).")
+
+    client = None
+    if not args.dry and not args.learn_bg:
+        from pythonosc.udp_client import SimpleUDPClient
+        client = SimpleUDPClient(cfg["osc"]["host"], cfg["osc"]["port"])
+        print(f"OSC 송신: {cfg['osc']['host']}:{cfg['osc']['port']}")
+
+    s = cfg["serial"]
+    driver = LidarDriver(s["port"], s["baud"], s["no_data_timeout_s"], s["reconnect_delay_s"])
+    driver.start()
+    try:
+        if args.learn_bg:
+            learn_background(driver, pipe, cfg)
+            return
+        run(driver, pipe, client, cfg)
+    except KeyboardInterrupt:
+        print("\n종료합니다.")
+    finally:
+        if client:
+            client.send_message("/bridge/status", 0)
+        driver.stop()
+
+
+def run(driver, pipe, client, cfg):
+    zt = make_zone_tracker(cfg)
+    interval = cfg["osc"]["status_interval_s"]
+    last_status = 0.0
+    last_scan_t = 0.0
+    last_report = time.time()
+    n_scans = 0
+    feet = []
+    while True:
+        scan = driver.get_scan(timeout=0.3)
+        now = time.time()
+        if scan is not None:
+            last_scan_t = now
+            n_scans += 1
+            feet = pipe.process(scan.angles, scan.dists)
+            if client:
+                for tid, x, y, _held in feet:
+                    client.send_message("/foot/pos", [tid, float(x), float(y)])
+            for zid in zt.update(feet, scan.t):
+                print(f"*** 존 진입: zone {zid}")
+                if client:
+                    client.send_message("/step/zone", int(zid))
+                    if zid == cfg["zones"]["pirate_zone"]:
+                        client.send_message("/trigger/pirate", 1)
+        ok = driver.connected and (now - last_scan_t) < 1.0
+        if client and now - last_status >= interval:
+            client.send_message("/bridge/status", 1 if ok else 0)
+            last_status = now
+        if now - last_report >= 1.0:
+            pos = " ".join(f"#{t}({x:.0f},{y:.0f}){'*' if h else ''}" for t, x, y, h in feet)
+            print(f"[{'OK' if ok else '--'}] {n_scans}회/s  발 {len(feet)}개  {pos}")
+            n_scans = 0
+            last_report = now
+
+
+if __name__ == "__main__":
+    main()

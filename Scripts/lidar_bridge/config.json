@@ -1,0 +1,48 @@
+{
+  "serial": {
+    "port": "COM3",
+    "baud": 460800,
+    "no_data_timeout_s": 5.0,
+    "reconnect_delay_s": 1.0
+  },
+  "osc": {
+    "host": "127.0.0.1",
+    "port": 7000,
+    "status_interval_s": 0.5
+  },
+  "roi": {
+    "x_min": -4000,
+    "x_max": 4000,
+    "y_min": -4000,
+    "y_max": 4000
+  },
+  "zones": {
+    "dwell_ms": 150,
+    "exit_scale": 1.2,
+    "retrigger_s": 1.0,
+    "pirate_zone": null,
+    "list": [
+      {"id": 0, "x": -300, "y": 1200, "r": 250},
+      {"id": 1, "x": 300, "y": 1900, "r": 250},
+      {"id": 2, "x": -300, "y": 2600, "r": 250},
+      {"id": 3, "x": 300, "y": 3300, "r": 250}
+    ]
+  },
+  "background": {
+    "file": "background.json",
+    "bin_deg": 1.0,
+    "tolerance_mm": 80,
+    "learn_seconds": 5
+  },
+  "pipeline": {
+    "min_dist_mm": 100,
+    "max_dist_mm": 4500,
+    "gap_mm": 100,
+    "min_points": 3,
+    "foot_width_min_mm": 40,
+    "foot_width_max_mm": 350,
+    "match_mm": 300,
+    "hold_frames": 3,
+    "smoothing": 0.3
+  }
+}

@@ -3,8 +3,11 @@
 대상: TD를 만지는 사람. 전제: [TD_RECEIVER.md](TD_RECEIVER.md)의 1~5단계가 이미 동작한다 (OSC 수신, `feet`, `zone_evt`, `watchdog`, 발 원).
 범위: 발판(존)을 밟으면 **그 존의 중심에서** 동심원이 퍼진다. 필수 범위(LIDAR.md 1장)이며, 지금은 임시 비주얼이고 크레파스 스타일은 나중에 교체한다.
 
-> **검증 상태**: 물결을 그리는 파이썬 함수(`Scripts/td/ripple_img.py`의 `render_ripples`)와 OSC 메시지 형식은 TD 밖에서 테스트했다
-> (위치·방향·대칭, 수명, 성능, 메시지 수신). **TD 노드 구성은 아직 TD에서 따라 해 본 적이 없다.**
+> **검증 상태 (2026-12-06)**: 2장의 구성과 3장의 R1~R6를 TD에서 `fake_sender.py`로 직접 따라 해서 모두 통과했다
+> (물결 시작, 네 모서리의 위아래·좌우 방향, 연속 이벤트, 걷기, 연타 상한, 빈 화면). FPS는 60 유지.
+> 물결을 그리는 파이썬 함수(`Scripts/td/ripple_img.py`의 `render_ripples`)는 TD 밖에서도 테스트했다 (위치·방향·대칭, 수명, 성능).
+> 아직 확인하지 않은 것: 웹캠(MediaPipe)과 함께 돌 때의 FPS, 실제 라이다 + 투사 보정, 웹캠 해적 장면과의 합성.
+> 확인한 TD는 최신 버전이라 파라미터 이름이 예전 문서와 다르다 (예: Composite TOP의 `Operation`, Script TOP의 해상도는 자동).
 
 ---
 
@@ -86,8 +89,9 @@ def onReceiveOSC(dat, rowIndex, message, bytes, timeStamp, address, args, peer):
 ### 2-3. `ripple_img` (Script TOP)
 1. `lidar` 안에 **Script TOP**를 만들고 이름을 `ripple_img`로 바꾼다.
 2. 노드를 더블클릭하면 열리는 콜백 DAT(`ripple_img_callbacks`)의 **내용 전체를** [Scripts/td/ripple_img.py](Scripts/td/ripple_img.py) 내용으로 교체한다 (파일을 열어 전체 복사).
-3. 출력 크기가 640×360인지 확인한다. 아니면 파라미터에서 `Output Resolution`=Custom, 640 × 360으로 둔다.
-4. 노드 뷰어는 검은 화면(투명)이어야 한다. 이 시점엔 아직 물결이 없다.
+3. **해상도는 직접 지정하지 않는다.** 이 TD 버전의 Script TOP는 `Resolution`이 회색(비활성)이고 `Output Resolution` 줄도 없다. 코드가 넘기는 배열 크기를 따라가므로,
+   2-4에서 `watchdog`가 처음 그린 뒤에 `256 x 256`에서 **`640 x 360`으로 자동으로 바뀐다** (확인됨). 그 전에는 `256`으로 보여도 정상이다.
+4. 노드 뷰어는 점무늬(투명 배경)여야 한다. 이 시점엔 아직 물결이 없다. (2-4 후에 `z 0`을 보내면 링이 보인다.)
 
 > `numpy`는 TD에 들어 있다. `copyNumpyArray`가 없다는 오류가 나면 TD 버전을 알려 달라.
 
@@ -129,7 +133,7 @@ def onFrameStart(frame):
 ```
 
 ### 2-5. 합성 (`scene`)
-1. **Composite TOP** `scene`: 입력 1 = `ripple_img`, 입력 2 = `render1`. `Operand`=**Add** (검은 배경이라 더하면 겹쳐 보인다).
+1. **Composite TOP** `scene`: 입력 1 = `ripple_img`, 입력 2 = `render1`. `Operation`=**Add** (검은 배경이라 더하면 겹쳐 보인다). 이 TD 버전의 파라미터 이름은 `Operand`가 아니라 `Operation`이고 기본값이 `Multiply`다. `Multiply`로 두면 검은 배경과 곱해져 아무것도 안 보인다.
 2. **Null TOP** `out`: 입력 = `scene`.
 3. 지금부터 `out`이 라이다 쪽 최종 화면이다.
 
@@ -194,11 +198,17 @@ R2가 중요하다. 이 좌표가 실제 바닥에 투사될 때의 위치와 �
 
 ## 6. 체크리스트
 
-- [ ] R1: `z 0` 한 번에 물결이 퍼지고 약 2.5초에 사라진다
-- [ ] R2: 네 모서리가 화면 모서리 안쪽 10%에서 위아래·좌우 맞게 시작한다
-- [ ] R3: 연속 이벤트에서 물결이 동시에 보인다
-- [ ] R4: `walk`에서 발 원과 물결 시작 위치가 맞는다
-- [ ] R5: 연타해도 6개를 넘지 않고 FPS가 유지된다
-- [ ] R6: 빈 상태에서 화면이 비고 `ripples`가 비어 있다
+`fake_sender.py`만으로 확인한 항목 (2026-12-06, TD에서 직접 확인):
+
+- [x] R1: `z 0` 한 번에 물결이 퍼지고 약 2.5초에 사라진다
+- [x] R2: 네 모서리가 화면 모서리 안쪽 10%에서 위아래·좌우 맞게 시작한다 (발 원과 같은 위치)
+- [x] R3: 연속 이벤트에서 물결이 동시에 보인다
+- [x] R4: `walk`에서 발 원과 물결 시작 위치가 맞는다
+- [x] R5: 연타해도 6개를 넘지 않고 FPS가 유지된다 (FPS 60)
+- [x] R6: 빈 상태에서 화면이 비고 `ripples`가 비어 있다
+
+아직 안 한 항목:
+
+- [ ] 웹캠(MediaPipe)을 같이 돌릴 때도 FPS가 유지되는가
 - [ ] 실제 라이다 + 투사 보정으로 같은 결과 (존 위치에서 물결이 바닥에 뜨는가)
 - [ ] 웹캠 해적 장면과 합성 방식 결정 후 확인 (팀 결정)

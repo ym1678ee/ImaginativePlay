@@ -50,14 +50,19 @@ python fake_sender.py             # 대화형: f 0 0.5 0.3 / z 2 / s 0 ...
 ```
 lidar (Base COMP)
  ├─ oscin           OSC In DAT   (포트 7000)  + 콜백 DAT oscin_callbacks
- ├─ feet            Table DAT    (헤더 id,u,v,seen)
+ ├─ feet            Table DAT    (헤더 id,u,v,seen,y)
  ├─ feet_chop       DAT to CHOP  (feet → 채널)
  ├─ zone_evt        Constant CHOP (zone, n)
+ ├─ zone_handler    CHOP Execute DAT (zone_evt의 n 변화 → 발판 이벤트)
  ├─ bridge_status   Constant CHOP (ok, seen)
- ├─ watchdog        Execute DAT  (발 만료 + 상태 감시)
- ├─ scene...        Geometry/Render 등 발 표시
- └─ out             Null TOP     (최종 출력)
+ ├─ watchdog        Execute DAT  (발 만료 + 상태 감시 + 빈 화면일 때 렌더 끔)
+ ├─ mat1 / geo1 / cam1 / render1   발 표시 (2-4)
+ └─ out             Null TOP     (최종 출력, 아직 미구성)
 ```
+
+> **검증 상태 (2026-12-06)**: 2~4장의 구성은 TD에서 `fake_sender.py`로 직접 따라 해서 확인했다
+> (OSC 수신, `feet` 저장·만료, 원 표시, 발판 이벤트, `bridge_status` 끊김 감시). 6장 체크리스트 참고.
+> 확인한 TD는 최신 버전이라 파라미터 이름이 예전 문서와 다를 수 있다 (예: Instance 페이지의 `Translate OP`).
 
 ### 2-1. OSC 수신 (`oscin`)
 1. **OSC In DAT** 생성. `Network Port` = `7000`, `Local Address`는 비워 둔다 (또는 `127.0.0.1`).
@@ -66,14 +71,16 @@ lidar (Base COMP)
 
 ```python
 # oscin_callbacks: 라이다 브릿지 OSC 수신
+ASPECT = 9 / 16          # 투사 화면 세로/가로 (16:9). 캔버스 비율이 다르면 바꾼다
+
 def onReceiveOSC(dat, rowIndex, message, bytes, timeStamp, address, args, peer):
     now = absTime.seconds
     if address == '/foot/pos' and len(args) >= 3:
         feet = op('feet')
         tid = str(int(args[0]))
-        row = feet.row(tid)                       # 첫 열(id)로 찾기
-        vals = [tid, float(args[1]), float(args[2]), now]
-        if row is None:
+        u, v = float(args[1]), float(args[2])
+        vals = [tid, u, v, now, v * ASPECT]       # 5번째 열 y = 렌더용 세로 좌표 (비율 보정 포함)
+        if feet.row(tid) is None:                 # 첫 열(id)로 찾기
             feet.appendRow(vals)
         else:
             feet.replaceRow(tid, vals)
@@ -89,7 +96,13 @@ def onReceiveOSC(dat, rowIndex, message, bytes, timeStamp, address, args, peer):
 ```
 
 ### 2-2. 데이터 보관 노드
-- **`feet`**: Table DAT. 첫 행에 `id  u  v  seen`을 넣는다 (헤더 행).
+- **`feet`**: Table DAT. 첫 행(0행)이 헤더 `id  u  v  seen  y`여야 한다.
+  **새 Table DAT에는 `r1c1` 같은 기본 셀이 들어 있으므로 먼저 비우고 넣는다.** Textport(`Alt+T`)에서 한 번만:
+  ```python
+  op('/project1/lidar/feet').clear(); op('/project1/lidar/feet').appendRow(['id','u','v','seen','y'])
+  ```
+  경로는 네트워크 창 위쪽에 보이는 현재 경로로 바꾼다 (Textport에서 상대 경로 `op('feet')`는 안 잡힐 수 있다).
+  헤더가 0행이 아니면 `watchdog`가 `feet[r, 'seen']`을 못 읽는다.
 - **`zone_evt`**: Constant CHOP. 채널 2개: `zone`(값0), `n`(값1) — Name0=`zone`, Name1=`n`.
 - **`bridge_status`**: Constant CHOP. 채널 2개: `ok`(값0), `seen`(값1). 초기값 `ok`=0.
 
@@ -105,8 +118,13 @@ def onFrameStart(frame):
     now = absTime.seconds
     feet = op('feet')
     for r in range(feet.numRows - 1, 0, -1):          # 0행은 헤더
-        if now - float(feet[r, 'seen']) > FOOT_TIMEOUT:
+        try:
+            stale = now - float(feet[r, 'seen']) > FOOT_TIMEOUT
+        except (TypeError, ValueError):               # 셀이 없거나 숫자가 아님: 이상한 행은 지운다
+            stale = True
+        if stale:
             feet.deleteRow(r)
+    op('geo1').render = feet.numRows > 1              # 발이 없으면 렌더 끔 (2-4의 모서리 원 방지)
     s = op('bridge_status')
     if now - s.par.value1.eval() > STATUS_TIMEOUT:
         s.par.value0 = 0                              # 메시지 자체가 없음 = 브릿지 다운
@@ -114,16 +132,24 @@ def onFrameStart(frame):
 ```
 
 이렇게 하면 `bridge_status/ok`는 **센서 끊김(0 수신)**과 **브릿지 프로세스 죽음(수신 없음)**을 둘 다 0으로 보여 준다.
+`try/except`는 `feet`에 이상한 행이 들어와도 매 프레임 오류가 반복되지 않게 하는 안전장치다.
 
 ### 2-4. 발 위치 보기 (최소 구성)
-1. **DAT to CHOP** `feet_chop`: Input=`feet`, `First Row is`=Names, `Output`=Channel per Column. 채널 `u`, `v`(, `id`, `seen`)가 발 개수만큼의 샘플로 나온다.
-2. **Geometry COMP**에 Circle SOP(또는 Rectangle)를 넣고 **Instancing 켜기**:
-   - `Instance CHOP`=`feet_chop`, `Translate X`=`u`, `Translate Y`=`v`
-3. **Camera COMP**: Projection=Orthographic, `Ortho Width`=`1`, `Translate X`=`0.5`.
-4. **Render TOP** 해상도는 투사 비율(16:9)에 맞춘다. **TD Non-Commercial은 해상도가 1280×1280으로 제한되므로 1280×720을 쓴다** (LIDAR.md 7장, 라이선스 수치는 공식 사이트로 재확인 필요). 해상도는 보정에 영향이 없다 — 좌표가 0~1 비율이기 때문이다.
-5. **세로 비율 보정**: `u`는 화면 가로, `v`는 화면 세로에 대응한다. 투사가 16:9라면 세로 길이가 `9/16=0.5625`이므로
-   - Instance `Translate Y`에 `v * 0.5625`를 쓰고(Math CHOP로 곱하거나 파라미터 표현식), Camera `Translate Y`=`0.5 * 0.5625`로 둔다.
-6. 원 크기는 `Scale`로 조절한다 (발 지름 약 0.03 정도에서 시작).
+1. **DAT to CHOP** `feet_chop`: Input=`feet`, `First Row is`=Names, `Output`=Channel per Column. 채널 `id`, `u`, `v`, `seen`, `y`가 발 개수만큼의 샘플로 나온다.
+2. **Constant MAT** `mat1`: 밝은 색(흰색/빨강). 없으면 조명이 없어 검게 그려져 안 보일 수 있다.
+3. **Geometry COMP** `geo1`: 안의 Torus SOP를 지우고 **Circle SOP**(`Radius`=`0.015`)를 넣고 표시/렌더 플래그를 켠다.
+   - `Render` 탭: `Material`=`mat1`
+   - `Instance` 탭: `Instancing` 켜기, **`Translate OP`=`feet_chop`**, `Translate X`=`u`, **`Translate Y`=`y`**(`v`가 아님), `Translate Z`는 비움.
+     (이전 버전 이름은 `Instance CHOP/DAT`다.) `Default Instance OP`, `Rotate OP`, `Scale OP` 등은 비워 둔다.
+     `Instance Count Mode`는 기본 `Instance OP(s) Length`로 두면 `feet_chop` 샘플 수만큼 원이 복제된다.
+4. **Camera COMP** `cam1`: Projection=Orthographic, `Ortho Width`=`1`, `Translate X`=`0.5`, `Translate Y`=`0.28125` (0.5 × 9/16), `Translate Z`=`5`.
+5. **Render TOP** `render1`: `Geometry`=`geo1`, `Camera`=`cam1`, 조명은 비움.
+   해상도는 투사 비율(16:9)에 맞춘다. **TD Non-Commercial은 해상도가 1280×1280으로 제한되므로 1280×720을 쓴다** (LIDAR.md 7장, 라이선스 수치는 공식 사이트로 재확인 필요). 해상도는 보정에 영향이 없다 — 좌표가 0~1 비율이기 때문이다.
+6. **세로 비율 보정**은 `y = v × 9/16`을 콜백이 미리 계산해 `feet`의 `y` 열에 넣는 방식이다 (TD 캔버스는 16:9 가로 그대로이고, 센서가 투사 화면 옆에 있어도 보정이 처리하므로 TD 쪽 값은 같다).
+   캔버스 비율이 다르면 콜백의 `ASPECT`와 `cam1`의 `Translate Y`(= 0.5 × ASPECT)를 함께 바꾼다.
+7. **발이 없을 때 모서리(0,0)에 원이 남는 문제**: `feet`가 헤더만 남으면 `feet_chop`이 값 0짜리 샘플 1개를 내서 (0, 0) 위치에 원이 그려진다 (확인됨).
+   `watchdog`의 `op('geo1').render = feet.numRows > 1`이 이를 막는다 (2-3). 예비 방법: `Instance Count Mode`=Manual, `Num Instances`=`op('feet').numRows - 1` (미검증).
+8. 원 크기는 Circle SOP `Radius`로 조절한다 (반경 0.015는 화면 가로의 지름 약 3%).
 
 > 이 보정은 4점 보정 때 "투사 화면의 `0.1/0.9` 네 모서리에 마커를 놓았다"는 전제와 맞아야 한다. 마커를 놓은 방식이 다르면 알려 달라 — `calibration.targets`를 바꾸면 된다.
 
@@ -131,18 +157,28 @@ def onFrameStart(frame):
 
 ## 3. 발판 이벤트 쓰기 (`/step/zone`)
 
-`zone_evt/n`이 1씩 올라갈 때가 이벤트다. **CHOP Execute DAT**를 만들어 `zone_evt`를 감시한다
-(`CHOPs`=`zone_evt`, `Channel`=`n`, `Value Change` 켜기).
+`zone_evt/n`이 1씩 올라갈 때가 이벤트다 (같은 발판을 연속으로 밟으면 `zone`은 안 바뀌고 `n`만 오르므로 기준은 항상 `n`).
+**CHOP Execute DAT** `zone_handler`를 만들어 `zone_evt`를 감시한다.
+
+| 파라미터 | 값 |
+| --- | --- |
+| `CHOPs` (또는 `CHOP`) | `zone_evt` |
+| `Channel Names` | **`n`** (비우거나 `*`면 `zone`, `n` 둘 다 반응해서 한 번 밟는데 두 번 호출됨) |
+| `Value Change`, `Active` | 켜기 |
+| 나머지 (`Off to On` 등) | 꺼 둠 |
 
 ```python
 def onValueChange(channel, sampleIndex, val, prev):
-    zone = int(op('zone_evt')['zone'])
-    print('발판 밟음:', zone)
+    zone = int(op('zone_evt')['zone'].eval())     # Channel 객체는 .eval()로 값을 읽는다
+    print('발판 밟음: zone', zone, ' (n =', int(val), ')')
     # TODO: 여기서 해당 발판의 연출(소리, 파티클, 장면 전환 등)을 실행
     return
 ```
 
 초기 테스트는 `print`만으로 충분하다. 연출은 팀이 정하는 대로 이 함수에서 분기한다.
+
+> **알려진 한계**: 같은 TD 프레임에 `/step/zone`이 두 번 들어오면 (발 두 개가 한 스캔에서 각자 존에 머무름 조건을 채우는 경우) `zone`은 마지막 값으로 덮어쓰이고 `n`만 2 올라가서 핸들러가 한 번만 호출된다. 데모에서는 발생하지 않는다.
+> 물결 이펙트처럼 이벤트마다 위치가 필요하면 `n`/`zone` 대신 **이벤트를 Table DAT 큐에 행으로 쌓고 핸들러가 한 행씩 처리**하는 방식으로 바꾼다.
 
 ---
 
@@ -188,11 +224,18 @@ def onValueChange(channel, sampleIndex, val, prev):
 
 ## 6. 체크리스트
 
-- [ ] `fake_sender.py --demo` 실행 시 `feet` 테이블에 행이 생기고, 발이 사라지면 행이 지워진다
-- [ ] 발 원이 화면에서 지그재그로 걸어간다 (위로 갈수록 v 증가)
-- [ ] 존 0~3을 밟을 때마다 콘솔에 `발판 밟음: N`이 한 번씩 찍힌다
-- [ ] 송신기에서 `s 0` → `bridge_status/ok`가 0, `s 1` → 1
-- [ ] 송신기를 끄면 2초 뒤 `ok`가 0이 된다
+`fake_sender.py`만으로 확인한 항목 (2026-12-06, TD에서 직접 확인):
+
+- [x] OSC가 포트 7000으로 TD에 도착한다 (1단계)
+- [x] `fake_sender.py --demo` 실행 시 `feet` 테이블에 행이 생기고, 발이 사라지면 행이 지워진다 (2단계)
+- [x] 발 원이 화면에서 지그재그로 걸어가고, 걷기가 끝나면 사라진다 (모서리에 원이 남지 않음) (3단계)
+- [x] 존 0~3을 밟을 때마다 콘솔에 `발판 밟음: zone N`이 한 번씩 찍히고 `n`이 1씩 오른다 (4단계)
+- [x] 송신기에서 `s 0` → `bridge_status/ok`가 0, `s 1` → 1 (5단계)
+- [x] 송신기를 끄면 2초 뒤 `ok`가 0이 된다 (5단계)
+
+아직 안 한 항목:
+
+- [ ] 네 모서리 확인: `f 0 0.1 0.1`, `f 0 0.9 0.1`, `f 0 0.9 0.9`, `f 0 0.1 0.9`가 화면 모서리에서 10% 안쪽에 대칭으로 뜨는가
 - [ ] 웹캠 쪽 해적 장면(`count_event`)이 라이다 컨테이너 추가 후에도 그대로 동작한다
 - [ ] 실제 라이다로 `main.py`를 켜서 같은 결과가 나온다 (현장에서 배경 학습·4점 보정을 다시 한 뒤)
 

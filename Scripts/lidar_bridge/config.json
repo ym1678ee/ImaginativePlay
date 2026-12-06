@@ -10,6 +10,22 @@
     "port": 7000,
     "status_interval_s": 0.5
   },
+  "logging": {
+    "dir": "logs",
+    "max_mb": 5,
+    "backups": 5,
+    "summary_s": 60,
+    "heartbeat_s": 1.0
+  },
+  "supervisor": {
+    "stale_s": 15,
+    "down_s": 60,
+    "grace_s": 30,
+    "backoff_min_s": 2,
+    "backoff_max_s": 30,
+    "stable_s": 120,
+    "poll_s": 1.0
+  },
   "roi": {
     "x_min": -1500,
     "x_max": 1500,

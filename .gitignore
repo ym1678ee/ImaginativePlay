@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# 브릿지 로그와 하트비트 (장시간 가동 기록)
+Scripts/lidar_bridge/logs/

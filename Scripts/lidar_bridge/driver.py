@@ -28,6 +28,9 @@ class LidarDriver:
         self.log = log
         self.scans = queue.Queue(maxsize=2)  # 가득 차면 오래된 스캔을 버림
         self.connected = False
+        self.connect_count = 0   # 연결 성공 횟수 (2 이상이면 재연결이 있었다는 뜻)
+        self.dropped = 0         # 소비가 늦어 버려진 스캔 수
+        self.last_error = ""     # 마지막 연결 문제 (로그용)
         self._run = False
         self._thread = None
 
@@ -54,9 +57,11 @@ class LidarDriver:
             try:
                 ser = self._open()
                 self.connected = True
-                self.log(f"[driver] 연결됨: {self.port}")
+                self.connect_count += 1
+                self.log(f"[driver] 연결됨: {self.port} (연결 {self.connect_count}회째)")
                 self._read(ser)
             except (serial.SerialException, OSError, RuntimeError) as e:
+                self.last_error = str(e)
                 self.log(f"[driver] 연결 문제: {e}")
             finally:
                 self.connected = False
@@ -114,6 +119,7 @@ class LidarDriver:
     def _emit(self, ang, dst):
         scan = Scan(np.array(ang), np.array(dst), time.time())
         if self.scans.full():
+            self.dropped += 1
             try:
                 self.scans.get_nowait()
             except queue.Empty:

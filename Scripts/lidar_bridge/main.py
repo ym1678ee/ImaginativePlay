@@ -17,15 +17,36 @@ OSC 송신:
 """
 import argparse
 import json
+import logging
 import os
 import time
 
 from calibration import Calibration, aspect_warning
 from driver import LidarDriver
 from pipeline import Pipeline
+from runlog import Heartbeat, RunStats, setup_logger
 from zones import ZoneTracker
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+LOG_DEFAULTS = {"dir": "logs", "max_mb": 5, "backups": 5, "summary_s": 60, "heartbeat_s": 1.0}
+
+
+def log_settings(cfg):
+    """config.json의 logging 설정에 기본값을 채운다. dir은 이 폴더 기준 절대 경로로 바꾼다."""
+    s = {**LOG_DEFAULTS, **cfg.get("logging", {})}
+    if not os.path.isabs(s["dir"]):
+        s["dir"] = os.path.join(HERE, s["dir"])
+    return s
+
+
+def make_say(logger):
+    """콘솔에 출력하면서 로그 파일에도 남기는 함수. logger가 없으면 콘솔만."""
+    def say(msg, level=logging.INFO):
+        print(msg)
+        if logger is not None:
+            logger.log(level, msg)
+    return say
 
 
 def load_config(path):
@@ -82,14 +103,21 @@ def main():
         cfg["serial"]["port"] = args.port
     pipe = Pipeline(cfg)
 
+    ls = log_settings(cfg)
+    logger = None if args.learn_bg else setup_logger(ls["dir"], "bridge", ls["max_mb"], ls["backups"])
+    say = make_say(logger)
+    if logger:
+        say(f"===== 브릿지 시작 (pid {os.getpid()}, {'dry' if args.dry else 'OSC 송신'}) =====")
+        say(f"설정: 포트 {cfg['serial']['port']}, ROI {cfg['roi']}, 존 {len(cfg['zones']['list'])}개, 로그 {ls['dir']}")
+
     bg_path = os.path.join(HERE, cfg["background"]["file"])
     if not args.learn_bg:
         if os.path.exists(bg_path):
             pipe.bg.load(bg_path)
             pipe.use_bg = True
-            print(f"배경 로드: {bg_path} (배경이 잡힌 각도 {pipe.bg.coverage() * 100:.0f}%)")
+            say(f"배경 로드: {bg_path} (배경이 잡힌 각도 {pipe.bg.coverage() * 100:.0f}%)")
         else:
-            print("배경 파일 없음: 배경 제거 없이 실행합니다 (--learn-bg로 만들 수 있음).")
+            say("배경 파일 없음: 배경 제거 없이 실행합니다 (--learn-bg로 만들 수 있음).", logging.WARNING)
 
     cal = None
     ccfg = cfg["calibration"]
@@ -97,46 +125,59 @@ def main():
     if not args.learn_bg and ccfg["enabled"]:
         if os.path.exists(cal_path):
             cal = Calibration.load(cal_path)
-            print(f"보정 적용: {cal_path}  (/foot/pos = 투사 좌표)")
+            say(f"보정 적용: {cal_path}  (/foot/pos = 투사 좌표)")
             warn = aspect_warning(*cal.span_mm(), ccfg.get("canvas_aspect"), ccfg.get("aspect_tolerance", 0.15))
             if warn:
-                print("!! " + warn)
+                say("!! " + warn, logging.WARNING)
             for z in cfg["zones"]["list"]:
                 u, v = cal.apply(z["x"], z["y"])
                 outside = not (0.0 <= u <= 1.0 and 0.0 <= v <= 1.0)
-                print(f"   존 {z['id']} 중심 -> 투사 좌표 ({u:.2f}, {v:.2f})"
-                      + ("  !! 화면 밖: 물결이 안 보입니다. 보정이나 존 좌표를 확인하세요" if outside else ""))
+                say(f"   존 {z['id']} 중심 -> 투사 좌표 ({u:.2f}, {v:.2f})"
+                    + ("  !! 화면 밖: 물결이 안 보입니다. 보정이나 존 좌표를 확인하세요" if outside else ""),
+                    logging.WARNING if outside else logging.INFO)
         else:
-            print("!! 보정 파일 없음: /foot/pos는 센서 좌표(mm)로 나갑니다 (python calibrate.py로 보정)")
+            say("!! 보정 파일 없음: /foot/pos는 센서 좌표(mm)로 나갑니다 (python calibrate.py로 보정)", logging.WARNING)
 
     client = None
     if not args.dry and not args.learn_bg:
         from pythonosc.udp_client import SimpleUDPClient
         client = SimpleUDPClient(cfg["osc"]["host"], cfg["osc"]["port"])
-        print(f"OSC 송신: {cfg['osc']['host']}:{cfg['osc']['port']}")
+        say(f"OSC 송신: {cfg['osc']['host']}:{cfg['osc']['port']}")
 
     s = cfg["serial"]
-    driver = LidarDriver(s["port"], s["baud"], s["no_data_timeout_s"], s["reconnect_delay_s"])
+    driver = LidarDriver(s["port"], s["baud"], s["no_data_timeout_s"], s["reconnect_delay_s"], log=say)
     driver.start()
     try:
         if args.learn_bg:
             learn_background(driver, pipe, cfg)
             return
-        run(driver, pipe, client, cfg, cal)
+        run(driver, pipe, client, cfg, cal, logger, ls)
     except KeyboardInterrupt:
-        print("\n종료합니다.")
+        say("\n종료합니다 (사용자 중지).")
+    except Exception:
+        if logger:
+            logger.exception("브릿지 비정상 종료")
+        raise
     finally:
         if client:
             client.send_message("/bridge/status", 0)
         driver.stop()
+        if logger:
+            logger.info("===== 브릿지 종료 =====")
 
 
-def run(driver, pipe, client, cfg, cal):
+def run(driver, pipe, client, cfg, cal, logger=None, ls=None):
+    ls = ls or log_settings(cfg)
+    say = make_say(logger)
     zt = make_zone_tracker(cfg)
     interval = cfg["osc"]["status_interval_s"]
+    stats = RunStats(ls["summary_s"])
+    heartbeat = Heartbeat(os.path.join(ls["dir"], "heartbeat.json"), ls["heartbeat_s"])
     last_status = 0.0
     last_scan_t = 0.0
     last_report = time.time()
+    prev_ok = None
+    was_ok = False           # 시작 후 한 번이라도 정상이었는가
     n_scans = 0
     feet = []
     while True:
@@ -145,18 +186,37 @@ def run(driver, pipe, client, cfg, cal):
         if scan is not None:
             last_scan_t = now
             n_scans += 1
+            t_proc = time.perf_counter()
             feet = pipe.process(scan.angles, scan.dists)
             if client:
                 for tid, x, y, _held in feet:
                     ox, oy = cal.apply(x, y) if cal else (x, y)
                     client.send_message("/foot/pos", [tid, float(ox), float(oy)])
             for zid in zt.update(feet, scan.t):
-                print(f"*** 존 진입: zone {zid}")
+                msg = zone_message(zid, cfg["zones"]["list"], cal)
+                say(f"*** 존 진입: zone {zid}" + (f" -> 투사 ({msg[1]:.2f}, {msg[2]:.2f})" if len(msg) == 3 else ""))
+                stats.on_zone()
                 if client:
-                    client.send_message("/step/zone", zone_message(zid, cfg["zones"]["list"], cal))
+                    client.send_message("/step/zone", msg)
                     if zid == cfg["zones"]["pirate_zone"]:
                         client.send_message("/trigger/pirate", 1)
+            stats.on_scan(len(feet), (time.perf_counter() - t_proc) * 1000.0, (now - scan.t) * 1000.0)
         ok = driver.connected and (now - last_scan_t) < 1.0
+        if ok != prev_ok:        # 상태가 바뀔 때만 기록 (끊김/복구 시각을 로그로 남김)
+            if ok and not was_ok:
+                say("센서 스캔 수신 시작")     # 시작 직후 약 2초는 데이터가 없는 게 정상이라 경고가 아님
+            elif ok:
+                say("상태 복구: 센서 스캔 수신 재개", logging.WARNING)
+            elif was_ok:
+                why = "연결 끊김" if not driver.connected else "1초 이상 스캔 없음"
+                say(f"상태 끊김: {why} (마지막 오류: {driver.last_error or '없음'})", logging.WARNING)
+            was_ok = was_ok or ok
+            prev_ok = ok
+        stats.on_tick(ok)
+        heartbeat.beat(now, ok, (now - last_scan_t) if last_scan_t else None, stats.total_scans)
+        line = stats.summary(now, driver)
+        if line and logger:
+            logger.info(line)
         if client and now - last_status >= interval:
             client.send_message("/bridge/status", 1 if ok else 0)
             last_status = now

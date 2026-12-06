@@ -8,13 +8,13 @@ main.py(브릿지)와 같은 주소/형식으로 보낸다. 브릿지와 동시�
 
 보내는 메시지 (main.py와 동일)
   /foot/pos id u v      발 위치. 보정 적용 후 좌표: 0~1, 원점 왼쪽 아래, +v 위쪽 (10Hz)
-  /step/zone n          n번 발판 밟음 (이벤트 1회)
+  /step/zone n [u v]    n번 발판 밟음 (이벤트 1회). u v는 존 중심의 투사 좌표 (보정이 있을 때만 브릿지가 붙임)
   /trigger/pirate 1     해적 트리거 (이벤트 1회, 브릿지는 zones.pirate_zone 설정 시에만 보냄)
   /bridge/status 0|1    브릿지 상태 (0.5초마다). 1 정상, 0 센서 끊김
 
 대화형 명령
   f ID U V     발 ID를 (U,V)에 놓음 (예: f 0 0.5 0.3)        d ID   발 ID 제거
-  z N          /step/zone N 1회                              p      /trigger/pirate 1 1회
+  z N [U V]    /step/zone N 1회 (U V 생략 시 존 N의 기본 중심 좌표)   p      /trigger/pirate 1 1회
   s 0|1        /bridge/status 값 바꿈 (0으로 두면 끊김 상태 시뮬레이션)
   walk         발 0이 지그재그로 걸으며 존 이벤트 발생 (stop으로 중단)
   stop         걷기 중단                                    clear  발 전부 제거
@@ -34,6 +34,7 @@ WALK_PATH = [
     (0.40, 0.65, 2),
     (0.60, 0.85, 3),
 ]
+ZONE_UV = {zone: (u, v) for u, v, zone in WALK_PATH if zone is not None}  # 존 중심 (/step/zone의 u, v)
 WALK_SPEED = 0.25  # 초당 이동 거리 (0~1 단위)
 DWELL_S = 0.4      # 존 위에서 멈춰 있는 시간
 
@@ -66,6 +67,18 @@ class Sender:
                 last_status = now
             time.sleep(self.foot_dt)
 
+    def send_zone(self, zone, u=None, v=None):
+        """/step/zone zone [u v]. 위치를 안 주면 ZONE_UV의 존 중심을 쓰고, 그것도 없으면 zone만 보낸다
+        (보정 파일이 없는 브릿지와 같은 형식)."""
+        if u is None and zone in ZONE_UV:
+            u, v = ZONE_UV[zone]
+        if u is None:
+            self.send("/step/zone", int(zone))
+            print(f"  /step/zone {zone}")
+        else:
+            self.send("/step/zone", int(zone), float(u), float(v))
+            print(f"  /step/zone {zone} {u:.2f} {v:.2f}")
+
     def set_foot(self, tid, u, v):
         with self.lock:
             self.feet[tid] = (u, v)
@@ -93,8 +106,7 @@ class Sender:
             if not self.walking.is_set() or self.stop_all.is_set():
                 break
             if zone is not None:
-                self.send("/step/zone", zone)
-                print(f"  /step/zone {zone}")
+                self.send_zone(zone)
             time.sleep(DWELL_S)
         self.del_foot(0)
         self.walking.clear()
@@ -124,9 +136,8 @@ def repl(s):
                 s.set_foot(int(a[0]), float(a[1]), float(a[2]))
             elif cmd == "d" and len(a) == 1:
                 s.del_foot(int(a[0]))
-            elif cmd == "z" and len(a) == 1:
-                s.send("/step/zone", int(a[0]))
-                print(f"  /step/zone {int(a[0])}")
+            elif cmd == "z" and len(a) in (1, 3):
+                s.send_zone(int(a[0]), *(float(x) for x in a[1:]))
             elif cmd == "p":
                 s.send("/trigger/pirate", 1)
                 print("  /trigger/pirate 1")

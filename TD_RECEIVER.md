@@ -23,7 +23,7 @@
 | 주소 | 인자 | 빈도 | 의미 |
 | --- | --- | --- | --- |
 | `/foot/pos` | `id(int) u(float) v(float)` | 약 10Hz, 발마다 1개 | 발 위치 |
-| `/step/zone` | `zone_id(int)` | 이벤트 1회 | 해당 발판 밟음 |
+| `/step/zone` | `zone_id(int)` + (보정이 있으면) `u v` | 이벤트 1회 | 해당 발판 밟음. `u v`는 존 중심의 투사 좌표 (물결 이펙트용, [TD_RIPPLE.md](TD_RIPPLE.md)) |
 | `/trigger/pirate` | `1` | 이벤트 1회 | **B안에서는 사용하지 않음** (`zones.pirate_zone`을 null로 두면 아예 안 나감) |
 | `/bridge/status` | `0` 또는 `1` | 0.5초마다 | 브릿지 상태 |
 

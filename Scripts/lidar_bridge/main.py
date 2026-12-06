@@ -38,6 +38,19 @@ def make_zone_tracker(cfg):
     return ZoneTracker(z["list"], z["dwell_ms"], z["exit_scale"], z["retrigger_s"])
 
 
+def zone_message(zid, zone_list, cal):
+    """/step/zone 인자: [zone_id] 또는 보정이 있으면 [zone_id, u, v] (존 중심의 투사 좌표).
+    앞의 zone_id는 그대로라 기존 수신부는 영향이 없고, TD는 u, v로 존 중심에서 이펙트를 시작할 수 있다."""
+    args = [int(zid)]
+    if cal is not None:
+        for z in zone_list:
+            if z["id"] == zid:
+                u, v = cal.apply(z["x"], z["y"])
+                args += [float(u), float(v)]
+                break
+    return args
+
+
 def learn_background(driver, pipe, cfg):
     secs = cfg["background"]["learn_seconds"]
     print(f"배경 학습: {secs}초 동안 스캔 영역을 비워 두세요 (소품은 제자리에).")
@@ -88,6 +101,11 @@ def main():
             warn = aspect_warning(*cal.span_mm(), ccfg.get("canvas_aspect"), ccfg.get("aspect_tolerance", 0.15))
             if warn:
                 print("!! " + warn)
+            for z in cfg["zones"]["list"]:
+                u, v = cal.apply(z["x"], z["y"])
+                outside = not (0.0 <= u <= 1.0 and 0.0 <= v <= 1.0)
+                print(f"   존 {z['id']} 중심 -> 투사 좌표 ({u:.2f}, {v:.2f})"
+                      + ("  !! 화면 밖: 물결이 안 보입니다. 보정이나 존 좌표를 확인하세요" if outside else ""))
         else:
             print("!! 보정 파일 없음: /foot/pos는 센서 좌표(mm)로 나갑니다 (python calibrate.py로 보정)")
 
@@ -135,7 +153,7 @@ def run(driver, pipe, client, cfg, cal):
             for zid in zt.update(feet, scan.t):
                 print(f"*** 존 진입: zone {zid}")
                 if client:
-                    client.send_message("/step/zone", int(zid))
+                    client.send_message("/step/zone", zone_message(zid, cfg["zones"]["list"], cal))
                     if zid == cfg["zones"]["pirate_zone"]:
                         client.send_message("/trigger/pirate", 1)
         ok = driver.connected and (now - last_scan_t) < 1.0

@@ -11,15 +11,17 @@
     "status_interval_s": 0.5
   },
   "roi": {
-    "x_min": -4000,
-    "x_max": 4000,
-    "y_min": -4000,
-    "y_max": 4000
+    "x_min": -1500,
+    "x_max": 1500,
+    "y_min": 1200,
+    "y_max": 3300
   },
   "calibration": {
     "enabled": true,
     "file": "calibration.json",
     "targets": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]],
+    "canvas_aspect": 1.778,
+    "aspect_tolerance": 0.15,
     "capture_scans": 10,
     "max_spread_mm": 80
   },
@@ -29,10 +31,10 @@
     "retrigger_s": 1.0,
     "pirate_zone": null,
     "list": [
-      {"id": 0, "x": -300, "y": 1200, "r": 250},
-      {"id": 1, "x": 300, "y": 1900, "r": 250},
-      {"id": 2, "x": -300, "y": 2600, "r": 250},
-      {"id": 3, "x": 300, "y": 3300, "r": 250}
+      {"id": 0, "x": -300, "y": 1650, "r": 250},
+      {"id": 1, "x": 300, "y": 2050, "r": 250},
+      {"id": 2, "x": -300, "y": 2450, "r": 250},
+      {"id": 3, "x": 300, "y": 2850, "r": 250}
     ]
   },
   "background": {

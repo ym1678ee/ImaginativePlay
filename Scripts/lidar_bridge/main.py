@@ -20,7 +20,7 @@ import json
 import os
 import time
 
-from calibration import Calibration
+from calibration import Calibration, aspect_warning
 from driver import LidarDriver
 from pipeline import Pipeline
 from zones import ZoneTracker
@@ -85,6 +85,9 @@ def main():
         if os.path.exists(cal_path):
             cal = Calibration.load(cal_path)
             print(f"보정 적용: {cal_path}  (/foot/pos = 투사 좌표)")
+            warn = aspect_warning(*cal.span_mm(), ccfg.get("canvas_aspect"), ccfg.get("aspect_tolerance", 0.15))
+            if warn:
+                print("!! " + warn)
         else:
             print("!! 보정 파일 없음: /foot/pos는 센서 좌표(mm)로 나갑니다 (python calibrate.py로 보정)")
 

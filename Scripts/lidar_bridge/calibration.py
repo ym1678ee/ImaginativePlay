@@ -81,6 +81,21 @@ def check_quad(src, min_area_mm2=5e4, min_edge_mm=300.0):
     return None
 
 
+def aspect_warning(su, sv, canvas_aspect, tolerance=0.15):
+    """투사 좌표 u 1.0 : v 1.0이 센서상 길이 su : sv(mm)일 때, 실제 투사 화면의 가로:세로 비율(canvas_aspect)과
+    tolerance(비율 오차) 넘게 다르면 경고 문구, 아니면 None. targets가 0~1 정규화 좌표일 때만 의미가 있다."""
+    if not canvas_aspect or sv <= 0:
+        return None
+    ratio = su / sv
+    err = abs(ratio - canvas_aspect) / canvas_aspect
+    if err <= tolerance:
+        return None
+    return (f"[비율 경고] u 1.0 : v 1.0 = {su:.0f} : {sv:.0f}mm (비율 {ratio:.2f}), 투사 화면 가로:세로는 "
+            f"{canvas_aspect:.2f}여야 합니다 ({err * 100:.0f}% 차이). 마커 번호가 센서 화면이 아니라 "
+            f"투사 화면 기준(1=왼쪽 아래, 2=오른쪽 아래, 3=오른쪽 위, 4=왼쪽 위)인지, 마커를 투사된 점 위에 "
+            f"붙였는지 확인하세요.")
+
+
 class Calibration:
     def __init__(self, H, src, dst):
         self.H = np.asarray(H, dtype=float)

@@ -120,7 +120,7 @@ def onFrameStart(frame):
 2. **Geometry COMP**에 Circle SOP(또는 Rectangle)를 넣고 **Instancing 켜기**:
    - `Instance CHOP`=`feet_chop`, `Translate X`=`u`, `Translate Y`=`v`
 3. **Camera COMP**: Projection=Orthographic, `Ortho Width`=`1`, `Translate X`=`0.5`.
-4. **Render TOP** 해상도는 투사 해상도(예: 1920×1080)로 둔다.
+4. **Render TOP** 해상도는 투사 비율(16:9)에 맞춘다. **TD Non-Commercial은 해상도가 1280×1280으로 제한되므로 1280×720을 쓴다** (LIDAR.md 7장, 라이선스 수치는 공식 사이트로 재확인 필요). 해상도는 보정에 영향이 없다 — 좌표가 0~1 비율이기 때문이다.
 5. **세로 비율 보정**: `u`는 화면 가로, `v`는 화면 세로에 대응한다. 투사가 16:9라면 세로 길이가 `9/16=0.5625`이므로
    - Instance `Translate Y`에 `v * 0.5625`를 쓰고(Math CHOP로 곱하거나 파라미터 표현식), Camera `Translate Y`=`0.5 * 0.5625`로 둔다.
 6. 원 크기는 `Scale`로 조절한다 (발 지름 약 0.03 정도에서 시작).

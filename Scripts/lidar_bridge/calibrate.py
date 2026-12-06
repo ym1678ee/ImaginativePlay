@@ -31,7 +31,7 @@ import numpy as np
 from matplotlib.animation import FuncAnimation
 from matplotlib.patches import Rectangle
 
-from calibration import Calibration, check_quad
+from calibration import Calibration, aspect_warning, check_quad
 from driver import LidarDriver
 from main import HERE, load_config
 from pipeline import Pipeline
@@ -177,12 +177,24 @@ class App:
             self.s.msg = (f"저장 완료: {os.path.basename(self.cal_path)}  "
                           f"(출력 u 1.0 = 센서상 약 {su:.0f}mm, v 1.0 = 약 {sv:.0f}mm)")
             print(self.s.msg)
+            self.check_aspect(su, sv)
         elif e.key == "l":
             if os.path.exists(self.cal_path):
                 self.cal = Calibration.load(self.cal_path)
                 self.s.msg = f"불러옴: {os.path.basename(self.cal_path)}"
+                self.check_aspect(*self.cal.span_mm())
             else:
                 self.s.msg = "calibration.json이 없습니다"
+
+    def check_aspect(self, su, sv):
+        """u:v 비율이 투사 화면 비율과 다르면 경고(창과 터미널 모두)."""
+        c = self.cfg["calibration"]
+        warn = aspect_warning(su, sv, c.get("canvas_aspect"), c.get("aspect_tolerance", 0.15))
+        if warn:
+            print(warn)
+            self.s.msg += "\n" + warn
+        elif c.get("canvas_aspect"):
+            self.s.msg += f"\n비율 확인: u:v = {su / sv:.2f} (기대 {c['canvas_aspect']:.2f}) OK"
 
     def on_click(self, e):
         if e.inaxes is self.ax and e.button == 3:

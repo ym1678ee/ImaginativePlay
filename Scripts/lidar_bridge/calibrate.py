@@ -35,9 +35,9 @@ from calibration import Calibration, aspect_warning, check_quad
 from driver import LidarDriver
 from main import HERE, load_config
 from pipeline import Pipeline
+from plotfont import use_korean_font
 
-plt.rcParams["font.family"] = ["Malgun Gothic", "AppleGothic", "NanumGothic", "DejaVu Sans"]
-plt.rcParams["axes.unicode_minus"] = False
+use_korean_font()
 
 
 class Session:

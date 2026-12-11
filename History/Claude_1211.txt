@@ -1,5 +1,5 @@
 ===============================================================
-Claude 대화 정리: 현장 노트북 세팅, TD 경로 수정, FPS 개선, 해적 등장 게이트, 장면 흐름, 배경 영상 지원, 미사용 노드 정리, 엄마 목소리 잘림, 프로젝터 출력 창 (이머시브 미디어아트 전시)
+Claude 대화 정리: 현장 노트북 세팅, TD 경로 수정, FPS 개선, 해적 등장 게이트, 장면 흐름, 배경 영상 지원, 미사용 노드 정리, 엄마 목소리 잘림, 프로젝터 출력 창, 예제 노드 정리, 존 배치 (이머시브 미디어아트 전시)
 작성: 2026-12-11 ~ 12-12 (자정 넘어 같은 세션) / 이전 정리: Claude_1118.txt, Claude_1202.txt, Claude_1206.txt
 ===============================================================
 
@@ -484,3 +484,80 @@ Claude 대화 정리: 현장 노트북 세팅, TD 경로 수정, FPS 개선, 해
 - 바닥 보정은 m.calib(True)로 하고 끝나면 m.calib(False)
 - 창 3개 연 상태에서 FPS 측정
 - 실제 엄마 목소리 에셋은 앞 1초 무음, 말이 5초 안에 끝나게 요청
+
+
+===============================================================
+[이어서] 2026-12-12 (같은 세션): 웹캠 원본 대비 검토, 쓰지 않는 예제 노드 정리, 바닥 물결 확인, 존 배치
+===============================================================
+
+37. TD에 필요 없는 노드 확인
+---------------------------------------------------------------
+- 방법: 최신 저장본 MediaPipe TouchDesigner.21.toe(02:28)의 복사본을 toeexpand로 풀어 노드별 입력/출력/참조를 분석
+  (처음 복사한 .toe는 저장 직전 파일이라 다시 복사해서 분석)
+- [확인] 지울 수 있음
+  * 꺼 둔 예제 COMP 10개: OpenPose, face_detector, face_filter_example, face_mapping_example, face_tracking, hand_tracking,
+    image_classification, image_embeddings, image_segmentation, object_tracking (지금 쓰는 노드 중 참조하는 곳 없음.
+    OpenPose 안 창 2개는 winopen 1로 저장되어 있어 프로젝터 위에 뜰 위험)
+  * 예제에 딸린 노드: null1~6, null8, over1~3, cache1, null7 -> trail1 -> analyze1, trim1, trim2, chopto1,
+    videodevin1 -> syphonspoutout1 (꺼져 있음, 장치가 Mac의 FaceTime HD), 메모 상자 annotate1~4
+- [확인] MediaPipe 설정은 포즈만 켜져 있음 (얼굴/손/얼굴 랜드마크 끔, 물체/분류/분할/임베딩 기본 꺼짐)
+- 지우면 안 됨: 웹캠 흐름, 장면 노드, 출력 창 노드, lidar 안 전부 (lidar/out은 바닥 보정 calib(True)에 필요)
+- Textport 한 줄 삭제 명령 제공 (.21.toe가 지우기 전 백업)
+
+
+38. 웹캠 원본(.13)과 통합본(.21) 비교
+---------------------------------------------------------------
+- 원본: Downloads/MediaPipe TouchDesigner.13.toe (사용자: 웹캠 담당 원본). 하위 COMP까지 노드 목록과 파일 차이 비교
+- [확인] 원본에서 사라진 노드는 wall_out, over, sea_loop2 3개뿐 (front_comp/pirate_level/bg_front/front_out이 대체)
+- [확인] 원본 노드에서 바뀐 것: 예제 COMP 10개 cook off, 해적 이미지 경로(개발 PC -> assets/),
+  pirate_switch 입력 4 pirate_none 추가, swing_logic(해적 단계에서만 셈, RESET_AFTER 제거. THRESH/COOLDOWN/SMOOTH/MAX_COUNT/MIN_SW 동일),
+  count_event(엄마 목소리 + 엔딩), MediaPipe 포트(자동 포트라 실행마다 바뀜), swing_out 값(저장 순간 측정값)
+- [확인] 원본 count_event의 play('pirate_idle'/'pirate_hit1'/...)는 실제 노드 이름(pirate_idle1 등)과 달라 원본에서도 동작하지 않았고,
+  해적이 PNG라 지금 동작과 같음. 해적을 영상으로 바꾸면 재생 처리 필요 (기존 "해적 영상 미지원"과 같은 내용)
+- [확인] 원본의 웹캠 흐름: MediaPipe -> pose_tracking -> pose_in -> pose_sel -> swing_logic -> swing_out -> count_event -> pirate_switch.
+  예제 COMP는 원본에서도 이 흐름과 연결 없음 (예제가 ../MediaPipe를 읽기만 함)
+- 지우면 안 됨: MediaPipe 이름과 위치(pose_tracking이 ../MediaPipe로 찾음), toxes/MediaPipe.tox (TD 시작 때 불러옴)
+- 참고: lidar 컨테이너에 개발 PC 외부 tox 경로가 남아 있으나 enableexternaltox off이고 파일도 없어 영향 없음
+- 한계: MediaPipe 내부는 .tox에서 불러오는 구조라 비교 대상에서 빠짐 (삭제 대상은 모두 바깥 노드라 결론에 영향 없음)
+- [확인: 사용자 보고] 예제 노드 삭제 후 테스트 완료
+
+
+39. 바닥 면 물결 합성
+---------------------------------------------------------------
+- 질문: 바닥 면에 물결이 합성되게 할 수 있는가 (물결 출력이 따로 되어 있다고 봄)
+- [확인] 이미 합성됨: lidar/ripple_img(배경 투명) -> floor_ripple -> floor_comp(Over, 1280x720) <- bg_floor -> floor_out.
+  따로 보인 물결 화면은 lidar/out(예전 출력, 지금은 보정용)으로 추정
+- [확인: 사용자 보고] floor_out에서 물결 잘 보임
+
+
+40. 존 배치: 왼쪽 0 -> 오른쪽 3 지그재그
+---------------------------------------------------------------
+- 요청: 바닥 그림 위에 표시한 위치대로 존 배치 (가장 왼쪽 id 0, 가장 오른쪽 id 3)
+- 기존: config.json zones.list가 센서 좌표(mm)라 그림 위 위치는 보정에 따라 달라짐 (임시 보정에서는 아래 -> 위 지그재그)
+- 구현
+  * zones.py resolve_zones(): 존을 투사 좌표 {"id","u","v","r"}로 적을 수 있게 함. 보정 역변환(cal.inverse)으로 x, y 계산. x, y 방식도 유지
+  * main.py prepare_zones(): 시작 때 존마다 센서/투사 좌표 출력, ROI 밖/최대 거리 초과/화면 밖 경고.
+    보정이 없으면 u, v 존은 빼고 경고
+  * view.py, make_test_calibration.py도 같은 방식으로 존 위치 계산
+  * config.json: 0 (0.20, 0.76), 1 (0.46, 0.30), 2 (0.65, 0.80), 3 (0.89, 0.52) (사용자 그림에서 읽은 값), r 250mm
+  * fake_sender.py: walk 경로와 z N 기본 위치를 새 배치로
+  * 문서: SITE_SETUP.md 8장(투사 좌표 방식, 발판 자리 보는 법), 9장(재보정하면 존도 따라감), 설치 당일 순서(보정 -> 존 확인),
+    TD_RECEIVER.md(바닥 그림 오른쪽이 정면 벽 쪽이 되게 투사 방향), TD_RIPPLE.md R4
+- [확인] 임시 보정 기준: 존 0 (-1125, 2742), 1 (-150, 1772), 2 (562, 2826), 3 (1462, 2236)mm, 모두 ROI/화면 안.
+  존 3에 발 0.2초 -> 이벤트, 메시지 /step/zone 3 0.89 0.52. 보정 없을 때 경고 확인
+- [확인: 사용자 보고] fake_sender walk로 물결이 새 배치대로 뜸
+- [미확인] 실제 보정 뒤 존 위치(ROI 안인지, 발판 간격), 바닥 투사 방향(그림 오른쪽 = 정면 벽 쪽)
+
+
+41. 커밋
+---------------------------------------------------------------
+- c59e66f 존 배치: 투사 좌표(u, v)로 존 지정, 왼쪽 0 -> 오른쪽 3 지그재그, 존 위치 점검 경고, fake_sender walk 경로 갱신
+- 이 기록과 함께 올리는 커밋
+- TD 노드 삭제는 .toe 안의 변경이라 git에 없음 (.toe는 git 제외)
+
+
+42. 남은 일 (현장, 36장에 추가)
+---------------------------------------------------------------
+- 바닥 투사 방향: 그림 오른쪽(존 3)이 정면 벽 쪽
+- 보정 뒤 main.py 시작 메시지에서 존 경고 확인, calib(True) + fake_sender f로 발판 자리 표시 -> 실물 발판 배치 -> view.py로 확인
+- .toe 백업 (예제 노드 삭제 후 저장본)

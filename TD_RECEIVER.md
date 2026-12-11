@@ -230,7 +230,7 @@ exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read(
 | `scene_mix` (Constant CHOP) | `mix` 0 거실 ~ 1 바다 |
 | `scene_ctl` (Text DAT), `scene_tick` (Execute DAT) | 단계 전환 함수, 매 프레임 타이머와 크로스페이드 |
 | `bg_<면>_living`, `bg_<면>_sea` (Movie File In), `bg_<면>` (Cross TOP) | 면별 배경 (front, side, floor) |
-| `pirate_level` (Level TOP), `front_comp` (기존 `over` 복사), `front_out` | 정면: 해적 + 배경 |
+| `pirate_level` (Level TOP), `front_comp` (기존 `over` 복사), `front_out` | 정면: 해적 + 배경. 해적 이미지(400x600 세로)가 잘리지 않게 `front_comp`의 Pre-Fit Overlay = **Best Fit** (복사해 온 Fit Horizontal은 위아래가 잘림, 2026-12-12 사용자 수정). 크기/위치는 같은 페이지의 Scale, Translate, Justify |
 | `side_out` | 측면: 배경 |
 | `floor_ripple` (Select TOP → `lidar/ripple_img`), `floor_comp` (Over TOP), `floor_out` | 바닥: 물결 + 배경 |
 | `mom_voice` (Audio Play CHOP, 없으면 Audio File In + `mom_voice_out`) | 엄마 목소리 |

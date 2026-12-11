@@ -26,13 +26,13 @@ import time
 
 from pythonosc.udp_client import SimpleUDPClient
 
-# 시연용 경로: (u, v, 도착 시 보낼 존 id 또는 None). 세로로 긴 길을 지그재그로 오르는 모양.
+# 시연용 경로: (u, v, 도착 시 보낼 존 id 또는 None). 왼쪽에서 오른쪽으로 지그재그 (config.json zones.list의 u, v와 같게)
 WALK_PATH = [
-    (0.40, 0.10, None),
-    (0.40, 0.25, 0),
-    (0.60, 0.45, 1),
-    (0.40, 0.65, 2),
-    (0.60, 0.85, 3),
+    (0.05, 0.50, None),
+    (0.20, 0.76, 0),
+    (0.46, 0.30, 1),
+    (0.65, 0.80, 2),
+    (0.89, 0.52, 3),
 ]
 ZONE_UV = {zone: (u, v) for u, v, zone in WALK_PATH if zone is not None}  # 존 중심 (/step/zone의 u, v)
 WALK_SPEED = 0.25  # 초당 이동 거리 (0~1 단위)

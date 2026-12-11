@@ -236,7 +236,7 @@ exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read(
 | `mom_voice` (Audio Play CHOP, 없으면 Audio File In + `mom_voice_out`) | 엄마 목소리 |
 | `pirate_keys` (Keys `s p o`), `scene_keys_exec` | 스태프 키. 이전 게이트 노드(`pirate_gate`, `pirate_gate_ctl`, `pirate_keys_exec`)는 삭제 |
 
-**현장 배치에서 바뀌는 것**: 해적이 정면에 나오므로 **웹캠은 정면 쪽에서 존 3에 선 관람객을 보도록** 둔다(거리 기준 `MIN_SW` 확인). 존 3은 **정면 벽 쪽 마지막 발판**이 되게 `config.json` `zones.list`를 잡는다. Window COMP 3개를 `front_out`, `side_out`, `floor_out`에 각각 연결한다 (3-2).
+**현장 배치에서 바뀌는 것**: 해적이 정면에 나오므로 **웹캠은 정면 쪽에서 존 3에 선 관람객을 보도록** 둔다(거리 기준 `MIN_SW` 확인). 존 3은 **정면 벽 쪽 마지막 발판**이 되게 `config.json` `zones.list`를 잡는다 (2026-12-12부터 투사 좌표 u, v로 적음: 바닥 그림 왼쪽에서 오른쪽으로 0 -> 3. 바닥 그림의 오른쪽이 정면 벽 쪽이 되게 바닥 투사 방향을 맞춘다). Window COMP 3개를 `front_out`, `side_out`, `floor_out`에 각각 연결한다 (3-2).
 
 **검증** (`fake_sender`와 웹캠으로)
 

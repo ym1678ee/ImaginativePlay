@@ -26,7 +26,8 @@ from matplotlib.animation import FuncAnimation
 from matplotlib.patches import Rectangle
 
 from driver import LidarDriver
-from main import HERE, load_config, make_zone_tracker
+from calibration import Calibration
+from main import HERE, load_config, make_zone_tracker, prepare_zones
 from pipeline import Pipeline, polar_to_xy
 from plotfont import use_korean_font
 
@@ -156,6 +157,11 @@ def main():
     cfg = load_config(args.config)
     if args.port:
         cfg["serial"]["port"] = args.port
+    cal = None                             # u, v로 적은 존을 센서 좌표로 바꾸는 데만 쓴다 (화면은 센서 좌표)
+    cal_path = os.path.join(HERE, cfg["calibration"]["file"])
+    if cfg["calibration"]["enabled"] and os.path.exists(cal_path):
+        cal = Calibration.load(cal_path)
+    prepare_zones(cfg, cal)
     pipe = Pipeline(cfg)
     bg_path = os.path.join(HERE, cfg["background"]["file"])
     if os.path.exists(bg_path):

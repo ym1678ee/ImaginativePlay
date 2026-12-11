@@ -5,8 +5,28 @@
 - 존이 겹치면 가장 가까운 중심의 존으로 판정
 - 같은 존에 두 발이 있어도 이벤트는 한 번, 같은 존의 재발화는 retrigger_s 이후부터
 - "현재 존" = 가장 최근에 진입 이벤트가 난 존
+
+존 좌표 (config.json zones.list)
+- {"id", "x", "y", "r"}: 센서 좌표(mm)로 직접 지정
+- {"id", "u", "v", "r"}: 투사 화면 좌표(0~1, 왼쪽 아래가 0,0)로 지정. 보정(calibration.json)의 역변환으로 x, y를 구한다.
+  바닥 그림 위 발판 자리를 그대로 적으면 되고, 보정을 다시 해도 존이 화면의 같은 자리를 따라간다. r은 둘 다 mm.
 """
 import math
+
+
+def resolve_zones(zone_list, cal):
+    """u, v로 지정된 존에 센서 좌표 x, y를 채운 새 목록을 돌려준다.
+    반환: (쓸 수 있는 존 목록, 보정이 없어 뺀 존 id 목록). x, y가 있는 존은 그대로 둔다."""
+    out, skipped = [], []
+    for z in zone_list:
+        z = dict(z)
+        if "u" in z and "v" in z:
+            if cal is None:
+                skipped.append(z["id"])
+                continue
+            z["x"], z["y"] = (round(float(c), 1) for c in cal.inverse(z["u"], z["v"]))
+        out.append(z)
+    return out, skipped
 
 
 class ZoneTracker:

@@ -18,6 +18,7 @@ OSC 송신:
 import argparse
 import json
 import logging
+import math
 import os
 import time
 
@@ -25,7 +26,7 @@ from calibration import Calibration, aspect_warning
 from driver import LidarDriver
 from pipeline import Pipeline
 from runlog import Heartbeat, RunStats, setup_logger
-from zones import ZoneTracker
+from zones import ZoneTracker, resolve_zones
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -52,6 +53,31 @@ def make_say(logger):
 def load_config(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def prepare_zones(cfg, cal, say=None):
+    """u, v로 적은 존을 센서 좌표로 바꿔 cfg["zones"]["list"]를 갱신하고, 존마다 위치를 출력/점검한다.
+    보정이 없으면 u, v 존은 쓸 수 없어 뺀다 (경고)."""
+    say = say or (lambda msg, level=None: print(msg))
+    zl, skipped = resolve_zones(cfg["zones"]["list"], cal)
+    cfg["zones"]["list"] = zl
+    if skipped:
+        say(f"!! 보정이 없어 투사 좌표(u, v)로 적은 존 {skipped}을 쓸 수 없습니다. 이 존은 이벤트가 나지 않습니다 "
+            "(python calibrate.py로 보정)", logging.WARNING)
+    roi, max_d = cfg["roi"], cfg["pipeline"]["max_dist_mm"]
+    for z in zl:
+        msg, bad = f"   존 {z['id']}: 센서 ({z['x']:.0f}, {z['y']:.0f})mm", []
+        if cal is not None:
+            u, v = cal.apply(z["x"], z["y"])
+            msg += f" -> 투사 ({u:.2f}, {v:.2f})"
+            if not (0.0 <= u <= 1.0 and 0.0 <= v <= 1.0):
+                bad.append("화면 밖: 물결이 안 보임")
+        if not (roi["x_min"] <= z["x"] <= roi["x_max"] and roi["y_min"] <= z["y"] <= roi["y_max"]):
+            bad.append("ROI 밖: 발이 안 잡힘")
+        if math.hypot(z["x"], z["y"]) > max_d:
+            bad.append(f"센서에서 {max_d}mm 넘음: 발이 안 잡힘")
+        say(msg + ("  !! " + ", ".join(bad) if bad else ""), logging.WARNING if bad else logging.INFO)
+    return zl
 
 
 def make_zone_tracker(cfg):
@@ -129,14 +155,10 @@ def main():
             warn = aspect_warning(*cal.span_mm(), ccfg.get("canvas_aspect"), ccfg.get("aspect_tolerance", 0.15))
             if warn:
                 say("!! " + warn, logging.WARNING)
-            for z in cfg["zones"]["list"]:
-                u, v = cal.apply(z["x"], z["y"])
-                outside = not (0.0 <= u <= 1.0 and 0.0 <= v <= 1.0)
-                say(f"   존 {z['id']} 중심 -> 투사 좌표 ({u:.2f}, {v:.2f})"
-                    + ("  !! 화면 밖: 물결이 안 보입니다. 보정이나 존 좌표를 확인하세요" if outside else ""),
-                    logging.WARNING if outside else logging.INFO)
         else:
             say("!! 보정 파일 없음: /foot/pos는 센서 좌표(mm)로 나갑니다 (python calibrate.py로 보정)", logging.WARNING)
+    if not args.learn_bg:
+        prepare_zones(cfg, cal, say)
 
     client = None
     if not args.dry and not args.learn_bg:

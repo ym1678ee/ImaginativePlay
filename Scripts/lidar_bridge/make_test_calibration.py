@@ -19,7 +19,7 @@ import shutil
 import time
 
 from calibration import Calibration, aspect_warning, check_quad
-from main import HERE, load_config
+from main import HERE, load_config, prepare_zones
 
 
 def main():
@@ -57,10 +57,7 @@ def main():
     print(f"u 1.0 = 센서상 약 {su:.0f}mm, v 1.0 = 약 {sv:.0f}mm")
     warn = aspect_warning(su, sv, ccfg.get("canvas_aspect"), ccfg.get("aspect_tolerance", 0.15))
     print(warn or "비율 확인: OK")
-    for z in cfg["zones"]["list"]:
-        u, v = cal.apply(z["x"], z["y"])
-        inside = 0.0 <= u <= 1.0 and 0.0 <= v <= 1.0
-        print(f"  존 {z['id']} ({z['x']}, {z['y']}) -> 투사 ({u:.2f}, {v:.2f})" + ("" if inside else "  !! 화면 밖"))
+    prepare_zones(cfg, cal)                # 존 위치 (u, v로 적은 존은 이 보정 기준 센서 좌표)
 
     if args.dry:
         print("(--dry: 저장하지 않았습니다)")

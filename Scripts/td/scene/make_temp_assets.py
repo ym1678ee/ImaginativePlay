@@ -1,11 +1,14 @@
 """임시 배경 이미지 6장과 임시 엄마 목소리를 만든다 (실제 에셋이 나오면 같은 파일명으로 덮어쓰면 됨).
 
     python make_temp_assets.py            # 프로젝트 루트의 assets/temp/ 에 생성
+    python make_temp_assets.py --voice    # 엄마 목소리만 다시 생성 (이미지는 그대로)
 
 만드는 파일 (1280x720, 16:9):
     living_front.png  living_side.png  living_floor.png   거실 (정면/측면/바닥)
     sea_front.png     sea_side.png     sea_floor.png      바다 (정면/측면/바닥)
     mom_voice.wav     엄마 목소리 (Windows 한국어 음성 합성, 없으면 차임 소리)
+                      앞에 무음 LEAD_SILENCE_S초를 붙인다: 소리 장치가 절전에서 깨어나는 동안 첫 음절이 잘리는 것을 막음
+                      (실제 에셋도 앞에 1초 정도 무음을 두는 것을 권장)
 """
 import math
 import os
@@ -21,7 +24,8 @@ W, H = 1280, 720
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(ROOT, "assets", "temp")
 FONT = "C:/Windows/Fonts/malgunbd.ttf"
-VOICE_TEXT = "얘들아, 밥 먹자! 이제 들어와."
+VOICE_TEXT = "얘야, 밥 먹자! 이제 들어와."
+LEAD_SILENCE_S = 1.0   # 앞 무음(초)
 
 
 def font(size):
@@ -158,6 +162,17 @@ def sea_floor():
     return crayon(img, 6)
 
 
+def pad_lead_silence(path, sec=LEAD_SILENCE_S):
+    """WAV 앞에 무음 sec초를 붙인다 (형식은 원본 그대로)."""
+    with wave.open(path) as r:
+        params = r.getparams()
+        data = r.readframes(r.getnframes())
+    pad = b"\x00" * (int(params.framerate * sec) * params.nchannels * params.sampwidth)
+    with wave.open(path, "wb") as w:
+        w.setparams(params)
+        w.writeframes(pad + data)
+
+
 def mom_voice(path):
     """Windows 한국어 음성(Heami 등)으로 합성. 실패하면 차임 소리."""
     ps = (
@@ -170,6 +185,7 @@ def mom_voice(path):
     )
     r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True)
     if r.returncode == 0 and os.path.exists(path) and os.path.getsize(path) > 1000:
+        pad_lead_silence(path)
         return "음성 합성"
     sr = 44100
     t = np.arange(int(sr * 2.5)) / sr
@@ -183,22 +199,32 @@ def mom_voice(path):
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes(pcm.tobytes())
+    pad_lead_silence(path)
     return "차임 (한국어 음성 없음)"
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if "--voice" not in sys.argv[1:]:
+        make_images()
+    make_voice()
+
+
+def make_images():
     makers = {"living_front": living_front, "living_side": living_side, "living_floor": living_floor,
               "sea_front": sea_front, "sea_side": sea_side, "sea_floor": sea_floor}
     for name, fn in makers.items():
         p = os.path.join(OUT, name + ".png")
         fn().save(p)
         print("이미지:", p)
+
+
+def make_voice():
     p = os.path.join(OUT, "mom_voice.wav")
     how = mom_voice(p)
     with wave.open(p) as w:
         sec = w.getnframes() / w.getframerate()
-    print(f"소리: {p} ({how}, {sec:.1f}초)")
+    print(f"소리: {p} ({how}, 앞 무음 {LEAD_SILENCE_S}초 포함 {sec:.1f}초)")
 
 
 if __name__ == "__main__":

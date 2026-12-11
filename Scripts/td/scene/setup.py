@@ -17,6 +17,7 @@
 #    6. 스태프 키: pirate_keys Keys = "s p o" + scene_keys_exec. 이전 게이트 노드(pirate_gate, pirate_gate_ctl, pirate_keys_exec) 삭제
 #    7. 초기 상태: 거실, 다음 체험 대기
 #  기존 wall_out/over/sea_loop2는 건드리지 않는다 (더 이상 출력에 쓰지 않음).
+#  over는 front_comp가 없을 때 복사 원본으로만 필요하다. front_comp가 생긴 뒤에는 wall_out/over/sea_loop2를 지워도 된다.
 #  이미지/소리 파일: assets/temp/ (Scripts/td/scene/make_temp_assets.py로 생성, 실제 에셋은 같은 이름으로 덮어쓰기)
 # ============================================
 import os as _os
@@ -66,7 +67,9 @@ def _scene_setup():
                 warn.append('%s 입력 %d <- %s 연결 실패: %s' % (dst.name, i, s.name if s else None, e))
 
     need = ['/project1/swing_logic', '/project1/count_event', '/project1/lidar/zone_handler',
-            '/project1/pirate_switch', '/project1/swing_out', '/project1/over', '/project1/lidar/ripple_img']
+            '/project1/pirate_switch', '/project1/swing_out', '/project1/lidar/ripple_img']
+    if op('/project1/front_comp') is None:
+        need.append('/project1/over')        # front_comp를 처음 만들 때만 over를 복사 원본으로 쓴다
     missing = [p for p in need if op(p) is None]
     if missing:
         print('!! 중단: 노드가 없음', missing)

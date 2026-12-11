@@ -207,7 +207,9 @@ def onValueChange(channel, sampleIndex, val, prev):
 - 설정값은 `scene_ctl` 맨 위: `START_ZONES`, `PIRATE_ZONE = 3`, `FADE_S = 5`, `SEA_IDLE_S = 20`, `PIRATE_IDLE_S = 60`, `ENDING_HOLD_S = 5`, `REARM_EMPTY_S = 3`. 바꾸면 `Scripts/td/scene/scene_ctl.py`도 같이 고친다.
 
 **에셋**: 임시 이미지와 소리는 `python Scripts/td/scene/make_temp_assets.py`로 `assets/temp/`에 만든다
-(`living_front/side/floor.png`, `sea_front/side/floor.png` 1280×720, `mom_voice.wav` Windows 한국어 음성 합성).
+(`living_front/side/floor.png`, `sea_front/side/floor.png` 1280×720, `mom_voice.wav` Windows 한국어 음성 합성 "얘야, 밥 먹자! 이제 들어와.").
+엄마 목소리만 다시 만들 때는 `--voice`를 붙인다.
+- **엄마 목소리 앞에는 무음 1초를 둔다.** 소리 장치가 절전에서 깨어나는 동안 첫 음절이 잘리기 때문이다 (2026-12-12 사용자 확인: 오래 조용하다가 재생하면 앞이 잘리고 바로 다시 재생하면 온전함. 0.5초로는 여전히 조금 잘림). 임시 음성은 자동으로 붙고, **실제 에셋도 앞에 1초 무음을 넣어 받는다**. 말 끝이 `ENDING_HOLD_S`(5초)를 넘지 않게 한다.
 실제 에셋은 `assets/temp/`에 **같은 이름(확장자 자유)** 으로 넣고 Textport에서 한 줄 실행하면 다시 연결된다 (영상이 있으면 이미지보다 우선).
 ```python
 exec(open(project.folder + '/Scripts/td/scene/relink_assets.py', encoding='utf-8').read())
@@ -234,7 +236,7 @@ exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read(
 | `mom_voice` (Audio Play CHOP, 없으면 Audio File In + `mom_voice_out`) | 엄마 목소리 |
 | `pirate_keys` (Keys `s p o`), `scene_keys_exec` | 스태프 키. 이전 게이트 노드(`pirate_gate`, `pirate_gate_ctl`, `pirate_keys_exec`)는 삭제 |
 
-**현장 배치에서 바뀌는 것**: 해적이 정면에 나오므로 **웹캠은 정면 쪽에서 존 3에 선 관람객을 보도록** 둔다(거리 기준 `MIN_SW` 확인). 존 3은 **정면 벽 쪽 마지막 발판**이 되게 `config.json` `zones.list`를 잡는다. Window COMP 3개를 `front_out`, `side_out`, `floor_out`에 각각 연결한다.
+**현장 배치에서 바뀌는 것**: 해적이 정면에 나오므로 **웹캠은 정면 쪽에서 존 3에 선 관람객을 보도록** 둔다(거리 기준 `MIN_SW` 확인). 존 3은 **정면 벽 쪽 마지막 발판**이 되게 `config.json` `zones.list`를 잡는다. Window COMP 3개를 `front_out`, `side_out`, `floor_out`에 각각 연결한다 (3-2).
 
 **검증** (`fake_sender`와 웹캠으로)
 
@@ -251,6 +253,57 @@ exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read(
 | S9 | 키 S / P / O | 바다 / 해적 / 거실 |
 
 > 가짜 TD 환경 시뮬레이션으로 S1~S9 흐름을 통과했고, 이후 TD에 설치("설치 완료")해 `fake_sender`와 웹캠으로 확인했다 (2026-12-12, 사용자 확인). 엄마 목소리 노드는 Audio Play CHOP이며 재생 펄스 이름은 `trigger`다.
+
+### 3-2. 프로젝터 출력: 면마다 Window COMP (2026-12-12)
+
+`front_out`, `side_out`, `floor_out`을 프로젝터 3대에 하나씩 전체 화면으로 띄운다. 노트북 화면은 운영자용(TD 편집 화면)으로 남긴다.
+
+**하드웨어 (현장 노트북 LG gram 15ZB90Q: HDMI 1, USB-C 2)**
+- 그래픽(Iris Xe)은 노트북 화면 포함 **최대 4화면**: 노트북 + 프로젝터 3대가 한계다.
+- USB-C 하나는 충전에 써야 하므로, **충전 통과(PD pass-through) 기능이 있는 USB-C 허브(HDMI 포함)** 를 그 포트에 꽂고 충전기를 허브의 PD 단자에 꽂는다.
+  연결 예: 노트북 HDMI -> 프로젝터 1 / USB-C 1 -> USB-C to HDMI -> 프로젝터 2 / USB-C 2 -> PD 허브(충전기 + HDMI) -> 프로젝터 3.
+  허브는 충전 전력 일부를 자기가 쓰므로 노트북 충전기 출력(65W 이상)을 그대로 받을 수 있는 제품으로 고르고, **TD를 켠 채 1시간 이상 배터리가 줄지 않는지** 확인한다.
+- 라이다, 웹캠은 USB-A 단자에 꽂는다. 오디오는 유선 출력 권장 (블루투스는 깨어나는 지연이 김, 3-1 엄마 목소리 참고).
+- 노트북을 여러 대 쓰는 방식(대당 TD 하나, 장면 상태를 네트워크로 맞춤)은 동기화와 고장 지점이 늘어 권하지 않는다. 허브로 안 될 때의 대안으로만 둔다.
+
+**Windows**
+1. `Win + P` -> **확장**. 설정 > 디스플레이 > **식별**로 번호를 보고 프로젝터마다 어느 면인지 적는다.
+2. 프로젝터마다 해상도는 프로젝터 기본 해상도, 배율 **100%**. 노트북 화면을 **주 모니터**로 둔다.
+3. **Parsec 가상 디스플레이를 끈다** (장치 관리자 > 디스플레이 어댑터 > Parsec Virtual Display Adapter > 사용 안 함). 화면 한 칸을 차지하고 번호를 꼬이게 한다.
+4. 전원 설정에서 화면 끄기와 절전을 **안 함**.
+5. 천장 설치/후면 투사 반전과 사다리꼴 보정은 프로젝터 메뉴에서 먼저 맞춘다.
+
+**설치** (장면 설치 3-1 뒤에, Textport 한 줄)
+```python
+exec(open(project.folder + '/Scripts/td/output/setup.py', encoding='utf-8').read())
+```
+
+| 노드 | 역할 |
+| --- | --- |
+| `monitors` (Monitors DAT) | 연결된 화면 목록 |
+| `win_front`, `win_side`, `win_floor` (Window COMP) | `front_out`, `side_out`, `floor_out`을 지정 화면에 전체 화면으로. 기준 = Specify Display(화면 번호로 지정), 꽉 채움, 테두리 없음, 항상 위, 커서 숨김, 화면 절전 막기, Esc로 안 닫힘(Shift+Esc는 닫힘) |
+| `out_ctl` (Text DAT) | 창 관리 함수 (아래) |
+| `out_start` (Execute DAT, Start) | TD를 켜면 약 2초 뒤 창 자동 열기. 보정 모드로 저장됐어도 `floor_out`으로 되돌림 (`out_ctl`의 `AUTO_OPEN = False`로 끔) |
+
+설치 스크립트는 창을 열지 않는다. 화면 번호는 처음 만들 때만 1, 2, 3으로 넣고, 다시 실행해도 바꾸지 않는다.
+
+**사용** (Textport, 한 줄씩)
+```python
+m = op('/project1/out_ctl').module
+m.monitors()                          # 화면 번호, 해상도, 위치, 주 모니터 여부
+m.assign(front=1, side=2, floor=3)    # 위 목록의 번호로 면 지정
+m.open_all()                          # 창 열기
+m.close_all()                         # 창 닫기
+m.calib(True)                         # 바닥 보정: win_floor에 lidar/out(발 원) 출력
+m.calib(False)                        # 보정 끝: win_floor에 floor_out
+m.status()                            # 지금 상태
+```
+- `open_all()`은 연결되지 않은 화면, **주 모니터(노트북 화면)**, 다른 면과 겹친 화면이면 그 창을 열지 않고 이유를 출력한다 (노트북 화면을 전체 화면으로 덮지 않게). 노트북 화면 하나로 시험할 때만 `m.open_all(force=True)`.
+- 화면 번호(Windows 식별 번호와 다를 수 있음)는 `monitors()`의 해상도와 위치로 맞춘다. 맞춘 뒤 `Ctrl+S`.
+- 출력은 1280x720(16:9)이고 창에 맞춰 늘어난다. 프로젝터가 16:10(1280x800 등)이면 위아래로 조금 늘어난다.
+- 3개 창을 연 상태에서 FPS를 다시 잰다 (전시 중 실제 부담).
+
+> 파라미터 이름은 이 노트북의 TD 2025.33550 설치 폴더(`bin/Lib/tdi/ops/comps/windowCOMP.py`)에서 확인했다. 메뉴 값(Specify Display, 꽉 채움, 커서 숨김)은 이름으로 찾아 넣고, 못 찾으면 "확인 필요"에 메뉴 목록을 출력한다. TD 설치 확인(2026-12-12, 노트북 화면만 연결): 위치 기준 메뉴는 primarydisplay / specifydisplay / alldisplays. 실제 프로젝터로는 아직 미확인.
 
 ## 4. 끊김 폴백 (`/bridge/status`)
 
@@ -308,14 +361,14 @@ exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read(
    | 포트 충돌 | 웹캠 쪽 OSC In/UDP In 노드를 모두 열어 포트가 7000이 아닌지 | 한쪽을 다른 포트로 옮기고 송신 쪽도 맞춤 |
    | 경고/빨간 X | 새로 생긴 것이 없는지 | 라이다 쪽이면 노드 경로, 웹캠 쪽이면 2번 |
    | 이름 충돌 | 웹캠의 `out`, `oscin1` 등과 겹치지 않는지 | 라이다는 컨테이너 안이라 대부분 안전, 겹치면 웹캠 쪽을 바꿈 |
-   | Window COMP | 면(바닥/측면/정면)마다 하나씩이고 같은 면에 두 개가 겹치지 않는지 | 라이다 쪽 Window COMP는 테스트용이면 비활성화 (7번에서 바닥면으로 연결) |
+   | Window COMP | 면(바닥/측면/정면)마다 하나씩이고 같은 면에 두 개가 겹치지 않는지 | 출력 창은 `win_front`, `win_side`, `win_floor` 3개만 (3-2) |
 
 5. **라이다 동작 확인 (fake_sender)**: `python fake_sender.py`로 `walk`(발 원이 걷는지), `z 0`(물결이 뜨는지), `s 0`/`s 1`(`bridge_status/ok`가 바뀌는지)을 확인한다.
    단독으로 통과한 1~5단계와 R1~R6을 병합된 파일에서 다시 보는 것이며, 하나라도 안 되면 경로나 이름이 틀어진 것이다.
 6. **웹캠 해적 장면 확인**: 스윙 -> 횟수 -> 해적 재생이 병합 전과 똑같은지 본다 (6장 체크리스트 항목).
-7. **면별 출력 연결**: 합성하지 않는다 (투사 구조는 문서 맨 위 참고). 라이다 `out`은 **바닥면** 프로젝터용 Window COMP에,
-   해적 웹캠 장면은 **측면** 프로젝터용 Window COMP에 각각 연결하고 Window COMP의 모니터(디스플레이) 번호를 면에 맞게 지정한다.
-   바닥 프로젝터의 실제 해상도와 `out` 해상도(지금 1280x720, Non-Commercial은 1280x1280 제한)가 맞는지 확인한다.
+7. **면별 출력 연결**: 2026-12-12부터 3-2의 출력 설치 스크립트로 한다 (`front_out` -> 정면, `side_out` -> 측면, `floor_out` -> 바닥).
+   예전 구성(라이다 `out` -> 바닥, 해적 웹캠 장면 -> 측면)은 쓰지 않는다. 라이다 `out`은 바닥 보정 때만 `calib(True)`로 띄운다.
+   출력 해상도는 1280x720 (Non-Commercial은 1280x1280 제한).
 8. **FPS 측정**: 5-3의 표(C1~C3)대로 잰다.
 9. **저장**: 병합된 `.toe`는 날짜가 든 이름으로 따로 저장한다 (예: `merged_1207.toe`). `.toe`는 바이너리라 git에서 충돌을 합칠 수 없으므로 관리 위치와 담당을 정한다.
 
@@ -379,7 +432,8 @@ Dialogs > Performance Monitor(어느 노드가 시간을 쓰는지 순위). Proj
 
 아직 안 한 항목:
 
-- [ ] **3면 출력 연결**: 라이다 `out` -> 바닥 프로젝터, 해적 웹캠 -> 측면 프로젝터(Window COMP, 모니터 번호), 정면은 팀 확인 (5-2의 7번)
+- [ ] **3면 출력 연결**: `front_out` -> 정면, `side_out` -> 측면, `floor_out` -> 바닥 (3-2의 출력 설치 스크립트, `out_ctl.assign`/`open_all`)
+- [ ] 충전 통과(PD) USB-C 허브로 프로젝터 1대 + 충전, TD를 켠 채 1시간 이상 배터리가 줄지 않는지
 - [ ] 3면 출력을 모두 켠 상태에서 FPS 재측정 (지금까지 값은 열린 창 수가 확인되지 않음)
 - [ ] OpenPose `window_interface` 2개가 `winopen = True`인 점을 웹캠 담당자와 확인 (전시 때 별도 창이 뜨는지)
 - [ ] 실제 라이다로 `main.py`를 켜서 같은 결과가 나온다 (현장에서 배경 학습·4점 보정을 다시 한 뒤. C3는 임시 보정 상태에서 측정함)

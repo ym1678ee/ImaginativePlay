@@ -94,6 +94,22 @@ def _log(msg):
     print('[장면] %s' % msg)
 
 
+VIDEO_EXT = ('.mov', '.mp4', '.m4v', '.avi', '.mkv', '.webm', '.mxf')   # relink_assets.py와 같게
+
+
+def _update_playback():
+    """배경이 영상이면 보이는 쪽만 재생 (거실이면 바다 영상 정지, 바다면 거실 영상 정지, 전환 중에는 둘 다)."""
+    m = mix()
+    for face in ('front', 'side', 'floor'):
+        for kind, want in (('living', m < 0.999), ('sea', m > 0.001)):
+            o = op('/project1/bg_%s_%s' % (face, kind))
+            if o is None or not str(o.par.file.eval()).lower().endswith(VIDEO_EXT):
+                continue
+            p = getattr(o.par, 'play', None)
+            if p is not None and bool(p.eval()) != want:
+                p.val = want
+
+
 # ---------- 단계 전환 ----------
 def to_sea(src=''):
     if stage() != LIVING:
@@ -199,6 +215,7 @@ def tick():
         if k >= 1.0:
             c.unstore('fade')
             f = None
+    _update_playback()
 
     s = stage()
     if s == LIVING:

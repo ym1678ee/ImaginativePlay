@@ -8,6 +8,7 @@
 #    0. 바꿀 스크립트(swing_logic, count_event, lidar/zone_handler, 이전 pirate_gate_ctl)를 Backup/scene_날짜시각/ 에 백업
 #    1. 상태: scene_state(stage, t, ready), scene_mix(mix), scene_ctl(Text DAT), scene_tick(Execute DAT)
 #    2. 배경: 면마다 bg_<면>_living, bg_<면>_sea (Movie File In) -> bg_<면> (Cross TOP, cross = scene_mix)
+#       파일은 4-1에서 relink_assets.py로 연결 (확장자 자유, 영상 우선, 영상이면 Sequential + 반복)
 #    3. 정면: pirate_switch -> pirate_level(Level, 투명도 = scene_mix) -> front_comp(기존 over 복사) 위 / bg_front 아래 -> front_out
 #       측면: bg_side -> side_out
 #       바닥: lidar/ripple_img(물결만, 발 원 제외) 위 / bg_floor 아래 -> floor_comp -> floor_out
@@ -70,9 +71,15 @@ def _scene_setup():
     if missing:
         print('!! 중단: 노드가 없음', missing)
         return
-    files = ['living_front.png', 'living_side.png', 'living_floor.png',
-             'sea_front.png', 'sea_side.png', 'sea_floor.png', 'mom_voice.wav']
-    nofile = [f for f in files if not _os.path.exists(A + f)]
+    # 파일 연결은 relink_assets.py가 맡는다 (확장자 자유, 영상 우선, 영상이면 재생 설정)
+    rg = dict(globals())
+    rg['_RELINK_SKIP_RUN'] = True
+    bases = ['living_front', 'living_side', 'living_floor', 'sea_front', 'sea_side', 'sea_floor']
+    exec(src('relink_assets.py'), rg)                                         # 함수만 불러오기
+    allx = rg['VIDEO_EXT'] + rg['IMAGE_EXT']
+    nofile = [b for b in bases if rg['_find_asset'](A, b, allx) is None]
+    if rg['_find_asset'](A, 'mom_voice', rg['AUDIO_EXT']) is None:
+        nofile.append('mom_voice')
     if nofile:
         print('!! 중단: assets/temp/에 파일이 없음', nofile, '-> python Scripts/td/scene/make_temp_assets.py 먼저 실행')
         return
@@ -106,9 +113,7 @@ def _scene_setup():
     for i, face in enumerate(('front', 'side', 'floor')):
         x = X0 + 450 + i * 450
         lv = get('bg_%s_living' % face, moviefileinTOP, x, Y0)
-        setp(lv, file=A + 'living_%s.png' % face)
         se = get('bg_%s_sea' % face, moviefileinTOP, x, Y0 - 150)
-        setp(se, file=A + 'sea_%s.png' % face)
         cr = get('bg_%s' % face, crossTOP, x + 200, Y0 - 75)
         wire(cr, [lv, se])
         setexpr(cr, 'cross', MIXEXPR)
@@ -161,12 +166,11 @@ def _scene_setup():
         except Exception:
             mv = None
     if mv is not None and mv.OPType == 'audioplayCHOP':
-        setp(mv, file=A + 'mom_voice.wav')
         how = 'Audio Play CHOP'
     else:
         if mv is None:
             mv = P.create(audiofileinCHOP, 'mom_voice')
-        setp(mv, file=A + 'mom_voice.wav', playmode='sequential', repeat='off')
+        setp(mv, playmode='sequential', repeat='off')
         dev = get('mom_voice_out', audiodeviceoutCHOP, X0 + 200, Y0 - 1000)
         wire(dev, [mv])
         how = 'Audio File In + Audio Device Out'
@@ -175,6 +179,10 @@ def _scene_setup():
     print('4. 엄마 목소리 준비 (%s, 재생 펄스: %s)' % (how, pulses))
     if not any(p in pulses for p in ('trigger', 'play', 'cuepulse')):
         warn.append('mom_voice에 trigger/play/cuepulse 펄스가 없음 -> 소리가 안 날 수 있음. 노드 타입을 알려 주세요')
+
+    # 4-1. 파일 연결 (배경 6개 + 엄마 목소리)
+    print('4-1. 파일 연결 (assets/temp/, 영상 우선):')
+    warn.extend(rg['_relink_assets']())
 
     # 5. 스크립트 교체
     op('/project1/swing_logic').text = src('swing_logic.py')

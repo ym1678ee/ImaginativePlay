@@ -207,7 +207,13 @@ def onValueChange(channel, sampleIndex, val, prev):
 
 **에셋**: 임시 이미지와 소리는 `python Scripts/td/scene/make_temp_assets.py`로 `assets/temp/`에 만든다
 (`living_front/side/floor.png`, `sea_front/side/floor.png` 1280×720, `mom_voice.wav` Windows 한국어 음성 합성).
-실제 에셋이 나오면 **같은 파일명으로 덮어쓰면** TD가 그대로 읽는다 (16:9 권장, Non-Commercial은 1280×1280까지).
+실제 에셋은 `assets/temp/`에 **같은 이름(확장자 자유)** 으로 넣고 Textport에서 한 줄 실행하면 다시 연결된다 (영상이 있으면 이미지보다 우선).
+```python
+exec(open(project.folder + '/Scripts/td/scene/relink_assets.py', encoding='utf-8').read())
+```
+- 배경은 **영상(mp4, mov 등)도 된다** (파일 찾기·재생 관리 코드는 가짜 TD 환경으로 확인, 이미지 상태로 TD 재설치 후 장면 흐름 정상 확인 2026-12-12. 실제 영상 파일로는 아직 미확인). 영상이면 Play Mode = Sequential, 끝나면 처음부터 반복으로 설정되고, `scene_ctl`이 **보이는 쪽만 재생**한다 (거실이면 바다 영상 정지, 바다면 거실 영상 정지, 전환 중에는 둘 다).
+- 영상 권장: **1280×720 이하, HAP 코덱**(그래픽 카드로 풀어 CPU 부담이 적음, 파일은 큼). H.264도 되지만 크로스페이드 중에는 6개 중 최대 6개가 동시에 재생되니 **하나 넣을 때마다 FPS를 확인**한다. 영상 속 소리는 재생되지 않는다.
+- 해적을 영상으로 바꾸려면 투명도가 있는 형식(HAP Alpha, ProRes 4444, PNG 연속 이미지)이어야 하고, 맞을 때마다 처음부터 재생하는 처리와 `HIT1_LEN`/`HIT2_LEN` 조정이 추가로 필요하다 (아직 미지원).
 
 **설치**: 병합본 `.toe`에서 Textport(`Alt+T`)에 한 줄 실행 → 출력 확인 → `Ctrl+S`.
 ```python

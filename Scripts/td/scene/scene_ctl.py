@@ -1,0 +1,227 @@
+# ============================================
+#  장면 관리자 (scene_ctl, Text DAT, /project1)  2026-12-12
+#  장면 단계를 바꾸는 곳은 여기 하나뿐이다. 다른 DAT은 op('/project1/scene_ctl').module.xxx()로 부른다.
+#
+#  0 거실 : 3면 거실. 존 0~3 중 하나를 밟으면 -> 1
+#  1 바다 : 3면이 5초 동안 바다로 전환. 존 3을 밟으면 -> 2. 발이 20초 동안 없으면 -> 0
+#  2 해적 : 정면에 해적 대기 등장, 웹캠 스윙을 셈(휘청/크게 휘청/쓰러짐). 60초 동안 스윙이 없으면 -> 0
+#  3 엔딩 : 쓰러진 해적 + 엄마 목소리 5초 -> 0 (3면이 5초 동안 거실로 전환)
+#  거실로 돌아온 뒤에는 영역에서 발이 3초 동안 사라져야 다음 체험을 받는다 (같은 관람객의 재시작 방지)
+#
+#  상태 노드
+#    scene_state (Constant CHOP): stage(0~3), t(마지막 활동 시각, absTime.seconds), ready(1 = 다음 체험 받음)
+#    scene_mix   (Constant CHOP): mix(0 = 거실, 1 = 바다). 배경 Cross TOP 3개와 해적 투명도가 이 값을 쓴다
+# ============================================
+
+LIVING, SEA, PIRATE, ENDING = 0, 1, 2, 3
+NAMES = {LIVING: '거실', SEA: '바다', PIRATE: '해적', ENDING: '엔딩'}
+
+START_ZONES = (0, 1, 2, 3)   # 이 존을 밟으면 바다로 전환
+PIRATE_ZONE = 3              # 이 존을 밟으면 해적 등장
+FADE_S = 5.0                 # 거실 <-> 바다 크로스페이드 시간(초)
+SEA_IDLE_S = 20.0            # 바다 단계에서 발이 이 시간 동안 없으면 거실로
+PIRATE_IDLE_S = 60.0         # 해적 단계에서 스윙이 이 시간 동안 없으면 거실로
+ENDING_HOLD_S = 5.0          # 쓰러진 뒤 거실 전환을 시작하기까지(초). 엄마 목소리 길이와 맞춘다
+REARM_EMPTY_S = 3.0          # 거실 복귀 뒤 발이 이 시간 동안 없어야 다음 체험을 받음
+HIDDEN_INDEX = 4             # pirate_switch에서 투명(pirate_none) 입력 번호
+
+CTL = '/project1/scene_ctl'
+STATE = '/project1/scene_state'
+MIX = '/project1/scene_mix'
+SWITCH = '/project1/pirate_switch'
+SWING_OUT = '/project1/swing_out'
+SWING_LOGIC = '/project1/swing_logic'
+FEET = '/project1/lidar/feet'
+
+
+# ---------- 읽기 ----------
+def _s():
+    return op(STATE)
+
+
+def stage():
+    return int(_s().par.const0value.eval())
+
+
+def last_active():
+    return _s().par.const1value.eval()
+
+
+def ready():
+    return _s().par.const2value.eval() >= 0.5
+
+
+def mix():
+    return op(MIX).par.const0value.eval()
+
+
+def is_pirate():
+    """웹캠 스윙을 세도 되는 단계인가."""
+    return stage() == PIRATE
+
+
+def feet_count():
+    f = op(FEET)
+    return max(f.numRows - 1, 0) if f is not None else 0
+
+
+# ---------- 내부 ----------
+def _set_stage(v):
+    _s().par.const0value = v
+
+
+def _set_ready(b):
+    _s().par.const2value = 1 if b else 0
+
+
+def touch():
+    """활동 시각 갱신 (바다/해적 단계의 무입력 타이머 연장)."""
+    _s().par.const1value = absTime.seconds
+
+
+def _fade_to(target):
+    op(CTL).store('fade', (mix(), float(target), absTime.seconds))
+
+
+def _reset_swing():
+    sl = op(SWING_LOGIC)
+    op(SWING_OUT).par.const1value = 0
+    sl.store('over', False)
+    sl.unstore('prev')
+
+
+def _log(msg):
+    print('[장면] %s' % msg)
+
+
+# ---------- 단계 전환 ----------
+def to_sea(src=''):
+    if stage() != LIVING:
+        return
+    _set_stage(SEA)
+    touch()
+    _fade_to(1)
+    _log('거실 -> 바다 (%s)' % src)
+
+
+def to_pirate(src=''):
+    s = stage()
+    if s == PIRATE:
+        touch()
+        return
+    if s == ENDING:
+        return
+    if s == LIVING:
+        _fade_to(1)
+    _set_stage(PIRATE)
+    touch()
+    _reset_swing()
+    op(SWITCH).par.index = 0
+    _log('해적 등장 (%s)' % src)
+
+
+def to_ending(src=''):
+    if stage() != PIRATE:
+        return
+    _set_stage(ENDING)
+    touch()
+    _log('엔딩: 쓰러짐 + 엄마 목소리 (%s)' % src)
+
+
+def to_living(src='', force_ready=False):
+    _set_stage(LIVING)
+    touch()
+    _fade_to(0)
+    _set_ready(force_ready)
+    op(CTL).store('empty_since', None)
+    _reset_swing()                      # count 0 -> count_event는 거실 단계라 해적 화면을 건드리지 않음 (투명도로 사라짐)
+    _log('-> 거실 (%s)%s' % (src, '' if force_ready else ', 발이 %.0f초 동안 없으면 다음 체험 대기' % REARM_EMPTY_S))
+
+
+def init(src='설치'):
+    """즉시 거실(전환 없이), 다음 체험 받음."""
+    op(CTL).unstore('fade')
+    op(MIX).par.const0value = 0
+    _set_stage(LIVING)
+    _set_ready(True)
+    touch()
+    _reset_swing()
+    op(SWITCH).par.index = HIDDEN_INDEX
+    _log('초기화: 거실, 다음 체험 대기 (%s)' % src)
+
+
+# ---------- 입력 ----------
+def on_zone(z):
+    """lidar/zone_handler가 존 진입 이벤트마다 부른다."""
+    s = stage()
+    if s == ENDING:
+        return
+    if s == LIVING:
+        if not ready() or z not in START_ZONES:
+            return
+        to_sea('zone %d' % z)
+    if z == PIRATE_ZONE and stage() == SEA:
+        to_pirate('zone %d' % z)
+    elif stage() in (SEA, PIRATE):
+        touch()
+
+
+def on_key(k):
+    """스태프 키: s = 바다, p = 해적, o = 거실로 초기화."""
+    if k == 's':
+        if stage() == LIVING:
+            _set_ready(True)
+            to_sea('키 S')
+    elif k == 'p':
+        if stage() == LIVING:
+            _set_ready(True)
+            to_sea('키 P')
+        to_pirate('키 P')
+    elif k == 'o':
+        to_living('키 O', force_ready=True)
+
+
+# ---------- 매 프레임 (scene_tick) ----------
+def tick():
+    now = absTime.seconds
+    c = op(CTL)
+
+    if last_active() > now + 1:         # TD를 다시 켜서 시간이 처음부터 시작됨
+        init('TD 재시작')
+        return
+
+    f = c.fetch('fade', None)           # 크로스페이드 (부드러운 S자 곡선)
+    if f is not None:
+        a, b, t0 = f
+        k = min(max((now - t0) / FADE_S, 0.0), 1.0)
+        k = k * k * (3 - 2 * k)
+        op(MIX).par.const0value = a + (b - a) * k
+        if k >= 1.0:
+            c.unstore('fade')
+            f = None
+
+    s = stage()
+    if s == LIVING:
+        if f is None and mix() <= 0.001 and op(SWITCH).par.index.eval() != HIDDEN_INDEX:
+            op(SWITCH).par.index = HIDDEN_INDEX        # 거실 전환이 끝나면 해적 숨김
+        if not ready():
+            if f is None and feet_count() == 0:
+                es = c.fetch('empty_since', None)
+                if es is None:
+                    c.store('empty_since', now)
+                elif now - es >= REARM_EMPTY_S:
+                    _set_ready(True)
+                    _log('다음 체험 대기')
+            else:
+                c.store('empty_since', None)
+    elif s == SEA:
+        if feet_count() > 0:
+            touch()
+        elif now - last_active() >= SEA_IDLE_S:
+            to_living('바다 단계 발 없음 %.0f초' % SEA_IDLE_S)
+    elif s == PIRATE:
+        if now - last_active() >= PIRATE_IDLE_S:
+            to_living('해적 단계 스윙 없음 %.0f초' % PIRATE_IDLE_S)
+    elif s == ENDING:
+        if now - last_active() >= ENDING_HOLD_S:
+            to_living('엔딩 끝')

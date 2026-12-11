@@ -3,11 +3,13 @@
 대상: TD를 만지는 사람 (병합 담당).
 전제: **B안** — 해적 장면은 웹캠(`swing_out` → `count_event` → `pirate_switch`)이 계속 구동하고,
 라이다는 **별도 장면**(발 위치 표시, 발판 이벤트)만 구동한다.
-**2026-12-12 변경 (해적 등장 게이트, 3-1)**: 존 3을 밟아야 해적이 등장(대기)하고, 그 뒤에만 웹캠 스윙을 센다.
-라이다는 `pirate_gate_ctl`을 통해 해적 등장만 열고, 스윙 횟수와 해적 동작(휘청/쓰러짐)은 여전히 웹캠이 구동한다.
+**2026-12-12 변경 (장면 흐름, 3-1)**: 3면 배경이 거실 ↔ 바다로 바뀌고, 해적은 **정면**에 나온다.
+존 0~3 중 하나를 밟으면 바다, 존 3을 밟으면 해적 등장, 웹캠 스윙 3회에 쓰러짐과 엄마 목소리, 그 뒤 거실로 돌아온다.
+단계는 `scene_ctl` 한 곳에서만 바꾼다. 스윙 횟수와 해적 동작(휘청/쓰러짐)은 여전히 웹캠이 구동한다.
 
-**투사 구조 (2026-12-07 확정)**: 프로젝션을 **정면, 바닥면, 측면 3곳**에 투사한다. **라이다 물결은 바닥면**, **해적 웹캠은 측면**에 나간다.
-두 장면을 한 영상으로 합성하지 않고 면마다 **별도 출력(Window COMP)** 으로 보낸다. 정면에 나가는 내용은 이 문서 범위 밖이다.
+**투사 구조**: 프로젝션 **정면, 측면, 바닥 3곳**. 면마다 **별도 출력(Window COMP)** 으로 보낸다 (2026-12-07 확정).
+2026-12-12부터 출력 노드는 `front_out`(배경 + 해적), `side_out`(배경), `floor_out`(배경 + 물결)이다.
+예전 `wall_out`(측면 해적)과 `lidar/out`(검은 배경 + 발 원)은 더 이상 프로젝터에 연결하지 않는다.
 
 > 이 문서의 TD 노드·파라미터 이름은 TD 버전에 따라 조금 다를 수 있다. 막히면 해당 노드 Info(가운데 클릭)를 보고 알려 달라.
 
@@ -185,42 +187,63 @@ def onValueChange(channel, sampleIndex, val, prev):
 > **알려진 한계**: 같은 TD 프레임에 `/step/zone`이 두 번 들어오면 (발 두 개가 한 스캔에서 각자 존에 머무름 조건을 채우는 경우) `zone`은 마지막 값으로 덮어쓰이고 `n`만 2 올라가서 핸들러가 한 번만 호출된다. 데모에서는 발생하지 않는다.
 > 물결 이펙트처럼 이벤트마다 위치가 필요하면 `n`/`zone` 대신 **이벤트를 Table DAT 큐에 행으로 쌓고 핸들러가 한 행씩 처리**하는 방식으로 바꾼다.
 
-### 3-1. 해적 등장 게이트 (2026-12-12)
+### 3-1. 장면 흐름: 거실 → 바다 → 해적 → 엔딩 (2026-12-12)
 
-웹캠 오작동으로 해적 장면이 넘어가는 것을 막는다. 코드는 [Scripts/td/pirate_gate/](Scripts/td/pirate_gate/)에 있고, TD에는 설치 스크립트로 넣는다.
+코드는 [Scripts/td/scene/](Scripts/td/scene/)에 있고, TD에는 설치 스크립트로 넣는다. (같은 날 먼저 만든 "해적 등장 게이트"는 이것으로 대체됨)
 
-| 상태 | 화면 (측면) | 웹캠 스윙 |
-| --- | --- | --- |
-| 문 닫힘 (처음, 초기화 뒤) | 바다만 (`pirate_switch` Index 4 = 투명 `pirate_none`) | 세지 않음 |
-| 존 3을 밟음 → 문 열림 | 해적 대기 (Index 0) | 셈: 1 휘청, 2 크게 휘청, 3 쓰러짐 |
-| 쓰러짐 8초 뒤 / 문 연 뒤 60초 동안 스윙 없음 | 바다만 (문 닫힘, 횟수 0) | 세지 않음 |
+| 단계 | 시작 조건 | 정면 `front_out` | 측면 `side_out` | 바닥 `floor_out` | 웹캠 스윙 |
+| --- | --- | --- | --- | --- | --- |
+| 0 거실 | 처음, 엔딩 뒤 | 거실 | 거실 | 거실 (+ 물결) | 무시 |
+| 1 바다 | 존 0~3 중 하나 | 바다 | 바다 | 바다 + 물결 | 무시 |
+| 2 해적 | 존 3 | 바다 + 해적 대기 | 바다 | 바다 + 물결 | 셈: 휘청 → 크게 휘청 → 쓰러짐 |
+| 3 엔딩 | 스윙 3회 | 쓰러진 해적 + 엄마 목소리 | 바다 | 바다 | 무시 |
 
-- **설치**: TD에서 병합본을 열고 Textport(`Alt+T`)에 한 줄 실행 → 출력 확인 → `Ctrl+S`.
-  ```python
-  exec(open(project.folder + '/Scripts/td/pirate_gate/setup.py', encoding='utf-8').read())
-  ```
-  기존 `swing_logic`, `count_event`, `lidar/zone_handler` 내용은 `Backup/gate_날짜시각/`에 백업된다. 여러 번 실행해도 노드가 중복으로 생기지 않는다.
-- **추가되는 노드** (`/project1`): `pirate_gate`(Constant CHOP: `armed` 1/0, `t` 마지막 활동 시각), `pirate_gate_ctl`(Text DAT: 설정값과 `arm`/`disarm`/`full_reset`), `pirate_none`(투명 Constant TOP → `pirate_switch` 입력 4), `pirate_keys`(Keyboard In CHOP) + `pirate_keys_exec`(CHOP Execute)
-- **설정값** (`pirate_gate_ctl`): `ARM_ZONE = 3`, `ARM_TIMEOUT = 60.0`(초), `HIDDEN_INDEX = 4`. 바꾸면 `Scripts/td/pirate_gate/pirate_gate_ctl.py`도 같이 고친다.
-- **스태프 키** (TD 창이 선택되어 있어야 함): **P** = 해적 등장(라이다가 안 될 때 존 3 대신), **O** = 초기화(바다만). Textport나 파라미터 칸에 p/o를 입력할 때도 반응할 수 있으니 확인한다.
-- **센서가 끊겨도(`ok` = 0) 자동으로 열지 않는다.** 오작동 방지가 목적이므로 이때는 스태프가 P를 누른다.
-- **막는 범위**: 존 3을 밟기 **전**의 오작동만 막는다. 문이 열린 뒤의 오작동은 그대로 센다. 1인 체험 가정이라 다른 사람이 존 3을 밟아도 열린다.
+- 거실 ↔ 바다는 **5초 크로스페이드**로 3면이 함께 바뀐다 (`scene_mix` 하나를 3면이 같이 씀). 해적도 같은 값으로 투명도가 바뀌어 거실로 돌아갈 때 함께 사라진다.
+- 엔딩: 쓰러진 뒤 **5초** 지나면 거실로 전환 시작. 엄마 목소리는 쓰러지는 순간 재생.
+- 예외: 바다 단계에서 **발이 20초 동안 없으면** 거실로 / 해적 단계에서 **스윙이 60초 동안 없으면** 거실로 / 거실로 돌아온 뒤에는 **영역에서 발이 3초 동안 사라져야** 다음 체험을 받음 (같은 관람객이 내려오며 다시 밟는 것 방지)
+- **발 원(빨간 원)은 출력하지 않는다.** `floor_out`에는 물결(`lidar/ripple_img`)만 들어간다.
+- **스태프 키** (TD 창이 선택되어 있어야 함): **S** = 바다, **P** = 해적(거실이면 바다로 바꾸며 등장), **O** = 거실로 초기화(바로 다음 체험 받음). 라이다가 끊기면(`ok` = 0) 자동으로 넘어가지 않으니 스태프가 키로 진행한다. Textport나 파라미터 칸에 s/p/o를 입력할 때도 반응할 수 있다.
+- 설정값은 `scene_ctl` 맨 위: `START_ZONES`, `PIRATE_ZONE = 3`, `FADE_S = 5`, `SEA_IDLE_S = 20`, `PIRATE_IDLE_S = 60`, `ENDING_HOLD_S = 5`, `REARM_EMPTY_S = 3`. 바꾸면 `Scripts/td/scene/scene_ctl.py`도 같이 고친다.
+
+**에셋**: 임시 이미지와 소리는 `python Scripts/td/scene/make_temp_assets.py`로 `assets/temp/`에 만든다
+(`living_front/side/floor.png`, `sea_front/side/floor.png` 1280×720, `mom_voice.wav` Windows 한국어 음성 합성).
+실제 에셋이 나오면 **같은 파일명으로 덮어쓰면** TD가 그대로 읽는다 (16:9 권장, Non-Commercial은 1280×1280까지).
+
+**설치**: 병합본 `.toe`에서 Textport(`Alt+T`)에 한 줄 실행 → 출력 확인 → `Ctrl+S`.
+```python
+exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read())
+```
+바꾸는 스크립트는 `Backup/scene_날짜시각/`에 백업된다. 여러 번 실행해도 노드가 중복으로 생기지 않는다. 만드는 노드 (`/project1`):
+
+| 노드 | 역할 |
+| --- | --- |
+| `scene_state` (Constant CHOP) | `stage` 0~3, `t` 마지막 활동 시각, `ready` 다음 체험 받음 |
+| `scene_mix` (Constant CHOP) | `mix` 0 거실 ~ 1 바다 |
+| `scene_ctl` (Text DAT), `scene_tick` (Execute DAT) | 단계 전환 함수, 매 프레임 타이머와 크로스페이드 |
+| `bg_<면>_living`, `bg_<면>_sea` (Movie File In), `bg_<면>` (Cross TOP) | 면별 배경 (front, side, floor) |
+| `pirate_level` (Level TOP), `front_comp` (기존 `over` 복사), `front_out` | 정면: 해적 + 배경 |
+| `side_out` | 측면: 배경 |
+| `floor_ripple` (Select TOP → `lidar/ripple_img`), `floor_comp` (Over TOP), `floor_out` | 바닥: 물결 + 배경 |
+| `mom_voice` (Audio Play CHOP, 없으면 Audio File In + `mom_voice_out`) | 엄마 목소리 |
+| `pirate_keys` (Keys `s p o`), `scene_keys_exec` | 스태프 키. 이전 게이트 노드(`pirate_gate`, `pirate_gate_ctl`, `pirate_keys_exec`)는 삭제 |
+
+**현장 배치에서 바뀌는 것**: 해적이 정면에 나오므로 **웹캠은 정면 쪽에서 존 3에 선 관람객을 보도록** 둔다(거리 기준 `MIN_SW` 확인). 존 3은 **정면 벽 쪽 마지막 발판**이 되게 `config.json` `zones.list`를 잡는다. Window COMP 3개를 `front_out`, `side_out`, `floor_out`에 각각 연결한다.
 
 **검증** (`fake_sender`와 웹캠으로)
 
 | # | 입력 | 기대 결과 |
 | --- | --- | --- |
-| G1 | 설치 직후 | 측면은 바다만, `pirate_gate/armed` = 0 |
-| G2 | 존을 밟기 전 스윙 | 횟수가 오르지 않고 바다만 유지 |
-| G3 | `z 0`~`z 2` | 변화 없음 (물결만) |
-| G4 | `z 3` | 해적 대기 등장, `armed` = 1 |
-| G5 | 스윙 1, 2, 3회 | 휘청 → 크게 휘청 → 쓰러짐. 8초 뒤 바다만, `armed` = 0 |
-| G6 | `z 3` 후 60초 동안 스윙 없음 | 바다만으로 돌아감 |
-| G7 | 키 P / 키 O | 해적 등장 / 바다만 |
+| S1 | 설치 직후 | 3면 거실, `scene_state/stage` = 0 |
+| S2 | 거실에서 스윙 | 변화 없음 |
+| S3 | `walk` 또는 `z 0` | 5초 동안 3면이 바다로, 바닥에 물결 |
+| S4 | 바다에서 스윙 | 변화 없음 |
+| S5 | `z 3` | 정면에 해적 대기 |
+| S6 | 스윙 1, 2, 3회 | 휘청 → 크게 휘청 → 쓰러짐 + 엄마 목소리. 5초 뒤 5초 동안 3면 거실로, 해적도 사라짐 |
+| S7 | 거실 전환이 끝나고 3초가 지나기 전에 `z 1` → 그 뒤 다시 `z 1` | 처음엔 변화 없음, 두 번째엔 바다로 (발이 계속 들어오면 `walk`를 끄고 확인) |
+| S8 | `z 2` 후 아무것도 보내지 않음 | 20초 뒤 거실로 |
+| S9 | 키 S / P / O | 바다 / 해적 / 거실 |
 
-> TD 밖에서 가짜 TD 환경으로 G1~G7 순서를 시뮬레이션해 통과했고, 이후 TD에 설치("설치 완료")해 `fake_sender`와 웹캠으로 확인했다 (2026-12-12, 사용자 확인).
-
----
+> 가짜 TD 환경 시뮬레이션으로 S1~S9 흐름을 통과했고, 이후 TD에 설치("설치 완료")해 `fake_sender`와 웹캠으로 확인했다 (2026-12-12, 사용자 확인). 엄마 목소리 노드는 Audio Play CHOP이며 재생 펄스 이름은 `trigger`다.
 
 ## 4. 끊김 폴백 (`/bridge/status`)
 

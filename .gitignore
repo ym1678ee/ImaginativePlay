@@ -3,3 +3,12 @@ __pycache__/
 
 # 브릿지 로그와 하트비트 (장시간 가동 기록)
 Scripts/lidar_bridge/logs/
+
+# TouchDesigner 파일과 자산 (바이너리·대용량, git 대신 따로 백업)
+*.toe
+toxes/
+assets/
+Backup/
+
+# 기타 캐시
+.mypy_cache/

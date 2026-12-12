@@ -1,0 +1,241 @@
+{
+ "_source": "디자인 팀 ocean1.7.toe (2026-12-12 수신)에서 추출. comp1 입력 순서 그대로 (마지막은 배경 base.jpg)",
+ "canvas": [
+  640,
+  1280
+ ],
+ "background": "base.jpg",
+ "motion": {
+  "radius_px": 220,
+  "push_px": 100,
+  "push_time": 0.1,
+  "return_time": 0.35
+ },
+ "pieces": [
+  {
+   "n": 2,
+   "file": "wave_piece_02.png",
+   "tx": 0.1,
+   "ty": 0.44,
+   "rotate": -94.0,
+   "sx": 0.4,
+   "sy": 0.4
+  },
+  {
+   "n": 1,
+   "file": "wave_piece_01.png",
+   "tx": -0.17,
+   "ty": 0.46,
+   "rotate": -200.0,
+   "sx": 0.8,
+   "sy": 0.8
+  },
+  {
+   "n": 3,
+   "file": "wave_piece_03.png",
+   "tx": 0.26,
+   "ty": 0.43,
+   "rotate": 13.0,
+   "sx": 0.5,
+   "sy": 0.5
+  },
+  {
+   "n": 4,
+   "file": "wave_piece_04.png",
+   "tx": 0.3,
+   "ty": 0.4,
+   "rotate": 0.0,
+   "sx": 0.3,
+   "sy": 0.3
+  },
+  {
+   "n": 5,
+   "file": "wave_piece_05.png",
+   "tx": 0.31,
+   "ty": 0.32,
+   "rotate": 0.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 6,
+   "file": "wave_piece_06.png",
+   "tx": -0.1,
+   "ty": 0.33,
+   "rotate": 0.0,
+   "sx": 0.7,
+   "sy": 0.7
+  },
+  {
+   "n": 7,
+   "file": "wave_piece_07.png",
+   "tx": -0.3,
+   "ty": 0.3,
+   "rotate": 0.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 8,
+   "file": "wave_piece_08.png",
+   "tx": 0.2,
+   "ty": 0.2,
+   "rotate": 0.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 9,
+   "file": "wave_piece_09.png",
+   "tx": -0.3,
+   "ty": 0.2,
+   "rotate": 0.0,
+   "sx": 0.7,
+   "sy": 0.7
+  },
+  {
+   "n": 10,
+   "file": "wave_piece_10.png",
+   "tx": 0.2,
+   "ty": 0.1,
+   "rotate": 4.0,
+   "sx": 0.7,
+   "sy": 0.7
+  },
+  {
+   "n": 11,
+   "file": "wave_piece_11.png",
+   "tx": -0.2,
+   "ty": 0.1,
+   "rotate": 173.0,
+   "sx": 0.5,
+   "sy": 0.5
+  },
+  {
+   "n": 12,
+   "file": "wave_piece_12.png",
+   "tx": -0.3,
+   "ty": 0.04,
+   "rotate": 4.0,
+   "sx": 0.5,
+   "sy": 0.5
+  },
+  {
+   "n": 13,
+   "file": "wave_piece_13.png",
+   "tx": -0.1,
+   "ty": 0.07,
+   "rotate": 4.0,
+   "sx": 0.7,
+   "sy": 0.8
+  },
+  {
+   "n": 14,
+   "file": "wave_piece_14.png",
+   "tx": -0.2,
+   "ty": -0.06,
+   "rotate": -13.0,
+   "sx": 0.4,
+   "sy": 0.4
+  },
+  {
+   "n": 15,
+   "file": "wave_piece_15.png",
+   "tx": 0.2,
+   "ty": 0.03,
+   "rotate": 4.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 16,
+   "file": "wave_piece_16.png",
+   "tx": 0.22,
+   "ty": -0.02,
+   "rotate": -30.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 17,
+   "file": "wave_piece_17.png",
+   "tx": -0.4,
+   "ty": -0.07,
+   "rotate": -100.0,
+   "sx": 0.23,
+   "sy": 0.23
+  },
+  {
+   "n": 18,
+   "file": "wave_piece_18.png",
+   "tx": 0.2,
+   "ty": -0.1,
+   "rotate": -178.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 19,
+   "file": "wave_piece_19.png",
+   "tx": -0.2,
+   "ty": -0.14,
+   "rotate": -182.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 20,
+   "file": "wave_piece_20.png",
+   "tx": 0.3,
+   "ty": -0.2,
+   "rotate": -204.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 21,
+   "file": "wave_piece_21.png",
+   "tx": 0.0,
+   "ty": -0.3,
+   "rotate": -178.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 22,
+   "file": "wave_piece_22.png",
+   "tx": -0.2,
+   "ty": -0.2,
+   "rotate": 186.0,
+   "sx": 0.4,
+   "sy": 0.4
+  },
+  {
+   "n": 23,
+   "file": "wave_piece_14.png",
+   "tx": -0.3,
+   "ty": -0.26,
+   "rotate": -13.0,
+   "sx": 0.5,
+   "sy": 0.5
+  },
+  {
+   "n": 24,
+   "file": "wave_piece_07.png",
+   "tx": -0.3,
+   "ty": -0.44,
+   "rotate": 0.0,
+   "sx": 0.6,
+   "sy": 0.6
+  },
+  {
+   "n": 25,
+   "file": "wave_piece_10.png",
+   "tx": 0.2,
+   "ty": -0.37,
+   "rotate": -174.0,
+   "sx": 0.7,
+   "sy": 0.7
+  }
+ ]
+}

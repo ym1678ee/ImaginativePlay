@@ -5,7 +5,7 @@
 #  0 거실 : 3면 거실. 존 0~3 중 하나를 밟으면 -> 1
 #  1 바다 : 3면이 2초 동안 바다로 전환. 존 3을 밟으면 -> 2. 발이 20초 동안 없으면 -> 0
 #  2 해적 : 정면에 해적 대기 등장, 웹캠 스윙을 셈(휘청/크게 휘청/쓰러짐). 60초 동안 스윙이 없으면 -> 0
-#  3 엔딩 : 쓰러진 해적 + 엄마 목소리 5초 -> 0 (3면이 2초 동안 거실로 전환)
+#  3 엔딩 : 쓰러진 해적 + 엄마 목소리와 동시에 -> 0 (3면이 2초 동안 거실로 전환, ENDING_HOLD_S)
 #  거실로 돌아온 뒤에는 영역에서 발이 3초 동안 사라져야 다음 체험을 받는다 (같은 관람객의 재시작 방지)
 #
 #  상태 노드
@@ -15,7 +15,7 @@
 #  해적 영상 모드 (2026-12-14, pirate_video_setup.py 설치 뒤. pirate_vsel이 있으면 켜짐)
 #    정면 = front_scene (Cross: front_comp <-> pirate_vsel, cross = pirate_vstate pmix)
 #    해적 등장: pmix 0 -> 1 (PIRATE_FADE_S), 거실 복귀: 1 -> 0 (RETURN_FADE_S, 배경 전환과 함께)
-#    이미지 해적(pirate_switch)은 계속 숨김. 엔딩은 fall 영상 길이와 ENDING_HOLD_S 중 긴 쪽만큼 유지
+#    이미지 해적(pirate_switch)은 계속 숨김. 엔딩은 ENDING_HOLD_S만큼 유지 (ENDING_WAIT_FALL이면 fall 영상 길이와 중 긴 쪽)
 #    pirate_vstate (Constant CHOP): pmix, hit_len, fall_len (길이는 relink_assets.py가 파일에서 읽어 넣음)
 # ============================================
 
@@ -28,7 +28,8 @@ FADE_S = 2.0                 # 거실 -> 바다 크로스페이드 시간(초) (
 RETURN_FADE_S = 2.0          # -> 거실 크로스페이드 시간(초) (12/14 사용자: 5초 -> 2초)
 SEA_IDLE_S = 20.0            # 바다 단계에서 발이 이 시간 동안 없으면 거실로
 PIRATE_IDLE_S = 60.0         # 해적 단계에서 스윙이 이 시간 동안 없으면 거실로
-ENDING_HOLD_S = 5.0          # 쓰러진 뒤 거실 전환을 시작하기까지(초). 엄마 목소리 길이와 맞춘다
+ENDING_HOLD_S = 0.0          # 쓰러진 뒤 거실 전환을 시작하기까지(초). 0 = 쓰러짐 + 엄마 목소리와 동시에 전환 (12/14 사용자: 5초 -> 0)
+ENDING_WAIT_FALL = False     # True면 fall 영상 길이(fall_len)만큼은 기다린 뒤 전환
 REARM_EMPTY_S = 3.0          # 거실 복귀 뒤 발이 이 시간 동안 없어야 다음 체험을 받음
 HIDDEN_INDEX = 4             # pirate_switch에서 투명(pirate_none) 입력 번호
 PIRATE_FADE_S = 1.0          # 해적 영상 모드: 바다 -> 해적 영상 전환 시간(초)
@@ -142,7 +143,7 @@ def _hide_images():
 
 def _ending_hold():
     h = ENDING_HOLD_S
-    if pvideo():
+    if ENDING_WAIT_FALL and pvideo():
         try:
             h = max(h, op(VSTATE)['fall_len'].eval())
         except Exception:

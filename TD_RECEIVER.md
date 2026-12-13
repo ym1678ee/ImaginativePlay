@@ -205,7 +205,7 @@ def onValueChange(channel, sampleIndex, val, prev):
 - 예외: 바다 단계에서 **발이 20초 동안 없으면** 거실로 / 해적 단계에서 **스윙이 60초 동안 없으면** 거실로 / 거실로 돌아온 뒤에는 **영역에서 발이 3초 동안 사라져야** 다음 체험을 받음 (같은 관람객이 내려오며 다시 밟는 것 방지)
 - **발 원(빨간 원)은 출력하지 않는다.** `floor_out`에는 물결(`lidar/ripple_img`)만 들어간다.
 - **스태프 키** (TD 창이 선택되어 있어야 함): **S** = 바다, **P** = 해적(거실이면 바다로 바꾸며 등장), **O** = 거실로 초기화(바로 다음 체험 받음). 라이다가 끊기면(`ok` = 0) 자동으로 넘어가지 않으니 스태프가 키로 진행한다. Textport나 파라미터 칸에 s/p/o를 입력할 때도 반응할 수 있다.
-- 설정값은 `scene_ctl` 맨 위: `START_ZONES`, `PIRATE_ZONE = 3`, `FADE_S = 2`(거실 -> 바다), `RETURN_FADE_S = 2`(-> 거실), `SEA_IDLE_S = 20`, `PIRATE_IDLE_S = 60`, `ENDING_HOLD_S = 5`, `REARM_EMPTY_S = 3`. 바꾸면 `Scripts/td/scene/scene_ctl.py`도 같이 고친다.
+- 설정값은 `scene_ctl` 맨 위: `START_ZONES`, `PIRATE_ZONE = 3`, `FADE_S = 2`(거실 -> 바다), `RETURN_FADE_S = 2`(-> 거실), `SEA_IDLE_S = 20`, `PIRATE_IDLE_S = 60`, `ENDING_HOLD_S = 0`(쓰러짐과 동시에 거실 전환), `REARM_EMPTY_S = 3`. 바꾸면 `Scripts/td/scene/scene_ctl.py`도 같이 고친다.
 
 **에셋**: 임시 이미지와 소리는 `python Scripts/td/scene/make_temp_assets.py`로 `assets/temp/`에 만든다
 (`living_front/side/floor.png`, `sea_front/side/floor.png` 1280×720, `mom_voice.wav` Windows 한국어 음성 합성 "얘야, 밥 먹자! 이제 들어와.").
@@ -224,7 +224,7 @@ exec(open(project.folder + '/Scripts/td/scene/relink_assets.py', encoding='utf-8
   ```
   - 연결: `front_comp` → `front_scene` (Cross, 입력 1 = `pirate_vsel`) → `front_map`(비율 맞춤) → `front_out`. 해적 영상도 정면 배경과 똑같이 1.6x1.5 스크린에 맞춰진다.
   - `pirate_vsel` 입력 0 idle(반복) / 1 hit / 2 fall. `pirate_vstate`: `pmix`(0 배경, 1 해적 영상), `hit_len`, `fall_len`(`relink_assets.py`의 `PIRATE_LEN`, 지금 2초. 없으면 파일 길이).
-  - 흐름: 해적 등장 = 바다 → idle 1초 전환(`PIRATE_FADE_S`) / 스윙 1, 2회 = hit 처음부터 재생 후 idle / 3회 = fall 재생 후 마지막 장면 유지 + 엄마 목소리 / 엔딩은 `fall_len`과 `ENDING_HOLD_S` 중 긴 만큼 유지 → 배경과 함께 2초 동안 거실로(`RETURN_FADE_S`).
+  - 흐름: 해적 등장 = 바다 → idle 1초 전환(`PIRATE_FADE_S`) / 스윙 1, 2회 = hit 처음부터 재생 후 idle / 3회 = fall 재생 후 마지막 장면 유지 + 엄마 목소리 / 쓰러짐과 동시에 배경과 함께 2초 동안 거실로(`ENDING_HOLD_S = 0`, `RETURN_FADE_S`. `ENDING_WAIT_FALL = True`면 fall 길이만큼 기다림).
   - 이미지 해적(`pirate_switch`)은 이 모드에서 계속 숨긴다. 되돌리기: `front_map`(없으면 `front_out`) 입력 0을 `front_comp`로 다시 연결하고 `pirate_vsel` 삭제.
   - 가짜 TD 환경으로 흐름 확인, 실제 TD와 영상으로는 미확인.
 

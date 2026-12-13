@@ -5,6 +5,7 @@
 #  2026-12-14: 해적 영상 모드 (pirate_video_setup.py 설치 뒤). 정면 전체를 해적 영상으로 바꾼다
 #              pirate_vsel 입력 0 idle(반복) / 1 hit(1, 2회. 처음부터 재생 후 idle로) / 2 fall(3회. 마지막 장면 유지)
 #              영상 모드가 아니면 예전처럼 pirate_switch 이미지(0 대기, 1 휘청, 2 크게 휘청, 3 쓰러짐)
+#              엄마 목소리는 winsound로 재생 (MOM_WINSOUND, Windows 기본 출력 장치)
 # ============================================
 
 HIT1_LEN = 1.0   # 이미지 모드: 휘청 클립 길이(초)
@@ -34,6 +35,26 @@ def play(name):
         if par is not None and par.isPulse:
             par.pulse()
             return
+
+
+MOM_WINSOUND = True   # 엄마 목소리를 Windows가 직접 재생 (TD 오디오 장치를 거치지 않음, 12/14)
+                      # 프로젝터 연결 뒤 TD 소리 노드가 신호는 만들지만 들리지 않는 일이 반복됨 -> Windows 기본 출력 장치로 재생
+
+
+def play_mom():
+    """엄마 목소리 재생. wav면 winsound(Windows 기본 출력 장치), 안 되면 mom_voice 노드."""
+    o = op('/project1/mom_voice')
+    if MOM_WINSOUND:
+        f = o.par.file.eval() if o is not None else project.folder + '/assets/temp/mom_voice.wav'
+        if str(f).lower().endswith('.wav'):
+            try:
+                import winsound
+                winsound.PlaySound(f, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+                print('엄마 목소리: Windows 재생', f.split('/')[-1])
+                return
+            except Exception as e:
+                print('엄마 목소리: Windows 재생 실패 (%s) -> mom_voice 노드' % e)
+    play('/project1/mom_voice')
 
 
 def video():
@@ -91,7 +112,7 @@ def onValueChange(channel, sampleIndex, val, prev):
             clip(2)
         else:
             sw.par.index = 3
-        play('/project1/mom_voice')
+        play_mom()
         scene().to_ending('스윙 3회')
         print('해적: 쓰러짐 / 엄마 목소리')
     return

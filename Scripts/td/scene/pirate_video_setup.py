@@ -96,6 +96,7 @@ def _pirate_video_setup():
         fs.inputConnectors[1].connect(vs)
     fs.par.cross.expr = "op('/project1/pirate_vstate')['pmix']"
     fs.par.cross.mode = ParMode.EXPRESSION
+    fs.par.outputresolution, fs.par.resolutionw, fs.par.resolutionh = 'custom', 1280, 720   # Cross는 입력 1 크기를 따름 (정지한 해적 영상 128x128)
     tgt = fm if fm is not None else fo
     if tgt.fetch('grid_src', None):                 # 격자 켜짐: 끌 때 front_scene으로 돌아가게
         tgt.store('grid_src', fs.path)

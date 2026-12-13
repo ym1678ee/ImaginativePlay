@@ -120,6 +120,7 @@ def _scene_setup():
         cr = get('bg_%s' % face, crossTOP, x + 200, Y0 - 75)
         wire(cr, [lv, se])
         setexpr(cr, 'cross', MIXEXPR)
+        setp(cr, outputresolution='custom', resolutionw=1280, resolutionh=720)   # Cross는 입력 1(바다) 크기를 따름. 바다 영상이 정지 중이면 128x128이 됨 (12/14)
         bgs[face] = cr
     print('2. 배경 3면 준비 (거실 <-> 바다, scene_mix로 전환)')
 

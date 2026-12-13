@@ -3,9 +3,9 @@
 #  장면 단계를 바꾸는 곳은 여기 하나뿐이다. 다른 DAT은 op('/project1/scene_ctl').module.xxx()로 부른다.
 #
 #  0 거실 : 3면 거실. 존 0~3 중 하나를 밟으면 -> 1
-#  1 바다 : 3면이 5초 동안 바다로 전환. 존 3을 밟으면 -> 2. 발이 20초 동안 없으면 -> 0
+#  1 바다 : 3면이 2초 동안 바다로 전환. 존 3을 밟으면 -> 2. 발이 20초 동안 없으면 -> 0
 #  2 해적 : 정면에 해적 대기 등장, 웹캠 스윙을 셈(휘청/크게 휘청/쓰러짐). 60초 동안 스윙이 없으면 -> 0
-#  3 엔딩 : 쓰러진 해적 + 엄마 목소리 5초 -> 0 (3면이 5초 동안 거실로 전환)
+#  3 엔딩 : 쓰러진 해적 + 엄마 목소리 5초 -> 0 (3면이 2초 동안 거실로 전환)
 #  거실로 돌아온 뒤에는 영역에서 발이 3초 동안 사라져야 다음 체험을 받는다 (같은 관람객의 재시작 방지)
 #
 #  상태 노드
@@ -14,7 +14,7 @@
 #
 #  해적 영상 모드 (2026-12-14, pirate_video_setup.py 설치 뒤. pirate_vsel이 있으면 켜짐)
 #    정면 = front_scene (Cross: front_comp <-> pirate_vsel, cross = pirate_vstate pmix)
-#    해적 등장: pmix 0 -> 1 (PIRATE_FADE_S), 거실 복귀: 1 -> 0 (FADE_S, 배경 전환과 함께)
+#    해적 등장: pmix 0 -> 1 (PIRATE_FADE_S), 거실 복귀: 1 -> 0 (RETURN_FADE_S, 배경 전환과 함께)
 #    이미지 해적(pirate_switch)은 계속 숨김. 엔딩은 fall 영상 길이와 ENDING_HOLD_S 중 긴 쪽만큼 유지
 #    pirate_vstate (Constant CHOP): pmix, hit_len, fall_len (길이는 relink_assets.py가 파일에서 읽어 넣음)
 # ============================================
@@ -24,7 +24,8 @@ NAMES = {LIVING: '거실', SEA: '바다', PIRATE: '해적', ENDING: '엔딩'}
 
 START_ZONES = (0, 1, 2, 3)   # 이 존을 밟으면 바다로 전환
 PIRATE_ZONE = 3              # 이 존을 밟으면 해적 등장
-FADE_S = 5.0                 # 거실 <-> 바다 크로스페이드 시간(초)
+FADE_S = 2.0                 # 거실 -> 바다 크로스페이드 시간(초) (12/14 사용자: 5초 -> 2초)
+RETURN_FADE_S = 2.0          # -> 거실 크로스페이드 시간(초) (12/14 사용자: 5초 -> 2초)
 SEA_IDLE_S = 20.0            # 바다 단계에서 발이 이 시간 동안 없으면 거실로
 PIRATE_IDLE_S = 60.0         # 해적 단계에서 스윙이 이 시간 동안 없으면 거실로
 ENDING_HOLD_S = 5.0          # 쓰러진 뒤 거실 전환을 시작하기까지(초). 엄마 목소리 길이와 맞춘다
@@ -99,8 +100,8 @@ def touch():
     _s().par.const1value = absTime.seconds
 
 
-def _fade_to(target):
-    op(CTL).store('fade', (mix(), float(target), absTime.seconds))
+def _fade_to(target, dur=None):
+    op(CTL).store('fade', (mix(), float(target), absTime.seconds, float(FADE_S if dur is None else dur)))
 
 
 def _pfade_to(target, dur):
@@ -229,8 +230,8 @@ def to_ending(src=''):
 def to_living(src='', force_ready=False):
     _set_stage(LIVING)
     touch()
-    _fade_to(0)
-    _pfade_to(0, FADE_S)                # 해적 영상도 배경 전환과 함께 사라짐
+    _fade_to(0, RETURN_FADE_S)
+    _pfade_to(0, RETURN_FADE_S)         # 해적 영상도 배경 전환과 함께 사라짐
     _set_ready(force_ready)
     op(CTL).store('empty_since', None)
     _reset_swing()                      # count 0 -> count_event는 거실 단계라 해적 화면을 건드리지 않음 (투명도로 사라짐)
@@ -295,8 +296,9 @@ def tick():
 
     f = c.fetch('fade', None)           # 크로스페이드 (부드러운 S자 곡선)
     if f is not None:
-        a, b, t0 = f
-        k = min(max((now - t0) / FADE_S, 0.0), 1.0)
+        a, b, t0 = f[:3]
+        d = f[3] if len(f) > 3 else FADE_S
+        k = min(max((now - t0) / max(d, 1e-3), 0.0), 1.0)
         k = k * k * (3 - 2 * k)
         op(MIX).par.const0value = a + (b - a) * k
         if k >= 1.0:

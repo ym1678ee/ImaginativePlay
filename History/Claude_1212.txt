@@ -1,5 +1,5 @@
 ===============================================================
-Claude 대화 정리: 현장 장비 준비(포트, 구매 목록, 충전기, 멀티탭), 프로젝터 연결, 격자, 정면 화면 비율 맞춤, 거실 영상 교체, 바닥 프로젝터 연결과 비율 시험, 바닥 사다리꼴, 라이다/웹캠 현장 세팅, 해적 발판 위에서만 스윙 (이머시브 미디어아트 전시)
+Claude 대화 정리: 현장 장비 준비(포트, 구매 목록, 충전기, 멀티탭), 프로젝터 연결, 격자, 정면 화면 비율 맞춤, 거실 영상 교체, 바닥 프로젝터 연결과 비율 시험, 바닥 사다리꼴, 라이다/웹캠 현장 세팅, 해적 발판 위에서만 스윙, 새 에셋(바다 영상, 해적 영상, 엄마 목소리), 소리 안 남 해결 (이머시브 미디어아트 전시)
 작성: 2026-12-12 밤 ~ 12-14 (설치일 밤을 넘김) / 이전 정리: Claude_1118.txt, Claude_1202.txt, Claude_1206.txt, Claude_1211.txt
 ===============================================================
 
@@ -296,3 +296,66 @@ Claude 대화 정리: 현장 장비 준비(포트, 구매 목록, 충전기, 멀
 - 백업: config.json, background.json, calibration.json, .toe를 날짜 폴더와 USB로 (background.json은 git에 없음)
 - 12장, 18장의 남은 일(Parsec, 충전기 시험, FPS, 측면 화질 등)
 
+[이어서] 2026-12-14 새벽 (같은 세션): 새 에셋 교체, 해적 영상 모드, 엄마 목소리 소리 안 남
+
+
+27. 새 에셋
+---------------------------------------------------------------
+- 처음 찾았을 때 assets/temp에 새 파일 없음 -> 사용자가 넣음 (00:14~00:56)
+  * sea_front.mp4, sea_side.mp4 (24초). sea_floor는 아직 png
+  * pirate_idle.mp4, pirate_hit.mp4, pirate_fall.mp4 (각 24초)
+  * mom_voice.m4a (휴대폰 녹음 3gp/AAC, 5.31초). 이전 mom_voice.wav는 지워짐
+- 교체 방법: assets/temp/에 같은 이름(확장자 자유, 영상 우선) -> relink_assets.py -> FPS 확인 -> Ctrl+S
+
+
+28. 해적 영상 모드 (정면 통째 교체)
+---------------------------------------------------------------
+- 사용자: 해적 에셋은 이미지가 아니라 영상, 정면 영상을 통째로 교체, idle / hit / fall
+- 이전 방식: 해적 이미지(pirate_switch)를 front_comp에서 배경 위에 겹침 -> 새 방식은 투명도 필요 없음
+- pirate_video_setup.py (새로): pirate_vid_idle/hit/fall (Movie File In) -> pirate_vsel (Switch 0/1/2),
+  pirate_vstate (pmix, hit_len, fall_len), front_comp -> front_scene (Cross, cross = pmix) -> front_map -> front_out.
+  격자가 켜져 있으면 grid_src만 front_scene으로 바꿈. 백업 Backup/pirate_video_<시각>/ (scene_ctl, count_event, 연결 상태)
+- scene_ctl: pvideo()이면 해적 등장 = idle 처음부터 + pmix 0 -> 1 (PIRATE_FADE_S 1초), 거실 복귀 = pmix 1 -> 0 (FADE_S 5초, 배경과 함께),
+  이미지 해적은 계속 숨김, 안 보이면 해적 영상 정지, 엔딩 유지 = max(ENDING_HOLD_S, fall_len)
+- count_event: 1, 2회 = hit 처음부터 -> hit_len 뒤 idle (다시 맞으면 이전 예약 무시), 3회 = fall (마지막 장면 유지) + 엄마 목소리 + 엔딩.
+  지연 프레임은 FPS 60 고정 대신 project.cookRate
+- relink_assets: 해적 영상 연결 (idle 반복, hit/fall 끝에서 정지), mp4 길이 읽기(mvhd)
+- 사용자 확인: 1, 2회 같은 hit, 엄마 목소리는 fall 시작 때 -> "그대로 좋아"
+- hit/fall 길이: 영상 24초인데 동작은 앞쪽 -> 사용자 "2초면 될 것 같아" -> relink_assets PIRATE_LEN hit 2, fall 2
+  (엔딩은 ENDING_HOLD_S 5초가 더 길어 5초 유지)
+- setup.py: 다시 실행해도 front_scene 연결 유지
+- [확인: 가짜 TD 환경] 등장 1초 전환, hit 다시 맞으면 처음부터, 이전 예약 무시, fall + 엄마 목소리 1회, 엔딩 뒤 함께 사라짐, 영상 정지
+- [확인: 백업 폴더] TD 설치 00:48 (Backup/pirate_video_20261214_004829)
+- [미확인] 실제 TD에서 해적 영상 화면(Cross 해상도 맞춤 포함), PIRATE_LEN 2초 반영(relink 재실행), FPS
+
+
+29. 엄마 목소리가 안 나옴
+---------------------------------------------------------------
+- 경과: 쓰러진 뒤 소리 없음 -> mom_voice.m4a를 Windows 변환기(MediaTranscoder)로 wav로 -> 그래도 안 남
+  -> 44.1kHz 모노로 다시(예전 음성과 같은 형식, 소리 2.2배) -> 그래도 안 남
+- 진단: mom_voice (Audio Play CHOP) 파일 경로 맞음, 오류 없음, device default, volume 1
+- audio_test.py (새로): Audio File In + Audio Device Out(mom_test, mom_test_out)으로 장치 5개 모두 시험 -> 모두 안 들림
+- [확인] TD 안 신호 크기 0.135, 타임라인 재생 중 -> TD는 소리를 만들고 있음
+- [확인: 사용자 화면] 볼륨 믹서에 TouchDesigner 없음, Windows 출력 장치가 PT-VMZ61(바닥 프로젝터 HDMI)로 바뀌어 있었음
+- 원인: 프로젝터 연결로 오디오 장치 구성이 바뀐 뒤 TD 오디오 출력이 열리지 않음 (화면 창이 깨질 때와 같은 이유)
+- [확인: 사용자 보고] TD 재시작 후 소리 잘 나옴
+- 현재 assets/temp/mom_voice.wav = 휴대폰 녹음 변환본 44.1kHz 모노 5.31초 (말 1.8~3.4초, 앞 무음 1.8초). m4a 원본도 남아 있음
+- SITE_SETUP.md 4장: 프로젝터 연결 뒤 출력 장치를 스피커로 + TD 재시작, m4a는 wav로
+- [제안] 출력 장치는 전시용 스피커(유선)로. 프로젝터를 다시 꽂거나 켜면 출력 장치를 확인하고 TD 재시작
+- [미확인] 시험 노드(mom_test, mom_test_out) 삭제와 저장, 현장 스피커로 최종 확인
+
+
+30. 커밋
+---------------------------------------------------------------
+- 8182eb9 해적 영상 모드 + 엄마 목소리 소리 시험 (pirate_video_setup.py, audio_test.py, scene_ctl, count_event, relink_assets, setup.py, 문서)
+- 이 기록
+- git에 넣지 않음: assets/temp (영상, 소리. USB로 따로 백업), background.json 등 26장과 같음
+
+
+31. 남은 일
+---------------------------------------------------------------
+- TD: relink_assets.py 다시 실행(hit/fall 2초 반영) -> mom_test 노드 삭제 -> Ctrl+S
+- 전체 흐름: 거실 -> 바다(새 영상) -> 존 3 해적 idle -> 스윙 1, 2회 hit -> 3회 fall + 엄마 목소리 -> 거실, FPS 확인
+- zone_in 설치(00:17, 00:22 백업 있음) 결과 확인: z3 변화, 존 3 밖에서 스윙 안 셈
+- sea_floor 영상이 오면 같은 방법으로 교체
+- 26장의 나머지 (웹캠 MIN_SW와 위치, 백업, Parsec, 충전기, 측면 화질)

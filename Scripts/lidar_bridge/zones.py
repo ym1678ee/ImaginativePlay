@@ -77,6 +77,16 @@ class ZoneTracker:
                     events.append(zid)
         return events
 
+    def occupied(self, feet):
+        """지금 발이 올라가 있는 존 id 집합 (머문 시간과 무관, 이탈 반경 = r * exit_scale 기준).
+        /zone/in 용: 해적 발판에 사람이 서 있는 동안만 웹캠 스윙을 센다 (2026-12-14)."""
+        out = set()
+        for _tid, x, y, _held in feet:
+            for zid, z in self.zones.items():
+                if self._dist(zid, x, y) <= z["r"] * self.exit_scale:
+                    out.add(zid)
+        return out
+
     def states(self):
         """zone id -> 'active'(발화됨, 발이 머무는 중) / 'pending'(머문 시간이 아직 부족)."""
         out = {}

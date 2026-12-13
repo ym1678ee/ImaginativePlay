@@ -11,11 +11,13 @@ main.py(브릿지)와 같은 주소/형식으로 보낸다. 브릿지와 동시�
   /step/zone n [u v]    n번 발판 밟음 (이벤트 1회). u v는 존 중심의 투사 좌표 (보정이 있을 때만 브릿지가 붙임)
   /trigger/pirate 1     해적 트리거 (이벤트 1회, 브릿지는 zones.pirate_zone 설정 시에만 보냄)
   /bridge/status 0|1    브릿지 상태 (0.5초마다). 1 정상, 0 센서 끊김
+  /zone/in o0 o1 o2 o3  존마다 발이 올라가 있으면 1 (브릿지는 바뀔 때 + 0.5초마다). 여기서는 i 명령으로만 보냄
 
 대화형 명령
   f ID U V     발 ID를 (U,V)에 놓음 (예: f 0 0.5 0.3)        d ID   발 ID 제거
   z N [U V]    /step/zone N 1회 (U V 생략 시 존 N의 기본 중심 좌표)   p      /trigger/pirate 1 1회
   s 0|1        /bridge/status 값 바꿈 (0으로 두면 끊김 상태 시뮬레이션)
+  i N|-|off    /zone/in: 존 N에만 발이 있음 (예: i 3), i - 는 아무 존에도 없음, i off 는 보내기 중지. 0.5초마다 계속 전송
   walk         발 0이 지그재그로 걸으며 존 이벤트 발생 (stop으로 중단)
   stop         걷기 중단                                    clear  발 전부 제거
   q            종료
@@ -45,6 +47,7 @@ class Sender:
         self.client = SimpleUDPClient(host, port)
         self.feet = {}          # id -> (u, v)
         self.status = 1
+        self.zone_in = None     # None이면 /zone/in을 보내지 않음 (i 명령으로 켬)
         self.foot_dt = 1.0 / foot_hz
         self.status_s = status_s
         self.lock = threading.Lock()
@@ -61,10 +64,13 @@ class Sender:
             with self.lock:
                 feet = dict(self.feet)
                 status = self.status
+                zone_in = self.zone_in
             for tid, (u, v) in sorted(feet.items()):
                 self.send("/foot/pos", tid, float(u), float(v))
             if now - last_status >= self.status_s:
                 self.send("/bridge/status", status)
+                if zone_in is not None:
+                    self.send("/zone/in", *zone_in)
                 last_status = now
             time.sleep(self.foot_dt)
 
@@ -146,6 +152,15 @@ def repl(s):
                 with s.lock:
                     s.status = int(a[0])
                 print(f"  /bridge/status {a[0]} (0.5초마다 계속 전송)")
+            elif cmd == "i" and len(a) == 1:
+                with s.lock:
+                    if a[0] == "off":
+                        s.zone_in = None
+                    elif a[0] == "-":
+                        s.zone_in = [0, 0, 0, 0]
+                    else:
+                        s.zone_in = [1 if k == int(a[0]) else 0 for k in range(4)]
+                print("  /zone/in 보내기 중지" if s.zone_in is None else f"  /zone/in {s.zone_in} (0.5초마다 계속 전송)")
             elif cmd == "walk":
                 s.start_walk()
             elif cmd == "stop":
@@ -155,7 +170,7 @@ def repl(s):
                 with s.lock:
                     s.feet.clear()
             else:
-                print("  모르는 명령입니다. (f/d/z/p/s/walk/stop/clear/q)")
+                print("  모르는 명령입니다. (f/d/z/p/s/i/walk/stop/clear/q)")
         except ValueError:
             print("  숫자 형식이 맞지 않습니다.")
 

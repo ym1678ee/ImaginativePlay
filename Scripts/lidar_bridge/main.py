@@ -14,6 +14,8 @@ OSC 송신:
   /step/zone zone_id       존 진입 이벤트 (zones.py 규칙: 150ms 이상 머묾)
   /trigger/pirate 1        zones.pirate_zone으로 지정된 존 진입 시 (null이면 안 보냄)
   /bridge/status 0|1      센서 연결 + 최근 스캔 수신 여부 (TD가 자동 재생 전환에 사용)
+  /zone/in o0 o1 ...      존마다 지금 발이 올라가 있으면 1 (존 id 순서). 바뀔 때와 status 주기마다 보냄
+                          (TD: 해적 발판에 서 있을 때만 웹캠 스윙을 셈, 2026-12-14)
 """
 import argparse
 import json
@@ -208,6 +210,8 @@ def run(driver, pipe, client, cfg, cal, logger=None, ls=None):
     was_ok = False           # 시작 후 한 번이라도 정상이었는가
     n_scans = 0
     feet = []
+    zone_ids = sorted(z["id"] for z in cfg["zones"]["list"])
+    prev_in = None
     while True:
         scan = driver.get_scan(timeout=0.3)
         now = time.time()
@@ -228,6 +232,11 @@ def run(driver, pipe, client, cfg, cal, logger=None, ls=None):
                     client.send_message("/step/zone", msg)
                     if zid == cfg["zones"]["pirate_zone"]:
                         client.send_message("/trigger/pirate", 1)
+            occ = zt.occupied(feet)
+            zin = [1 if zid in occ else 0 for zid in zone_ids]
+            if client and zin != prev_in:
+                client.send_message("/zone/in", zin)
+            prev_in = zin
             stats.on_scan(len(feet), (time.perf_counter() - t_proc) * 1000.0, (now - scan.t) * 1000.0)
         ok = driver.connected and (now - last_scan_t) < 1.0
         if ok != prev_ok:        # 상태가 바뀔 때만 기록 (끊김/복구 시각을 로그로 남김)
@@ -247,6 +256,8 @@ def run(driver, pipe, client, cfg, cal, logger=None, ls=None):
             logger.info(line)
         if client and now - last_status >= interval:
             client.send_message("/bridge/status", 1 if ok else 0)
+            if prev_in is not None:
+                client.send_message("/zone/in", prev_in)     # TD를 다시 켜도 상태를 곧 받게
             last_status = now
         if now - last_report >= 1.0:
             pos = " ".join(f"#{t}({x:.0f},{y:.0f}){'*' if h else ''}" for t, x, y, h in feet)

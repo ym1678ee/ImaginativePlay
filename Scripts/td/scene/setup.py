@@ -156,10 +156,10 @@ def _scene_setup():
     rp = get('floor_ripple', selectTOP, X0 + 450, Y0 - 700)
     setp(rp, top='/project1/lidar/ripple_img')
     flc = get('floor_comp', overTOP, X0 + 650, Y0 - 700)
-    wire(flc, [rp, P.op('floor_map') or bgs['floor']])     # 바닥 비율 맞춤(aspect('floor'))을 했으면 유지
+    wire(flc, [P.op('floor_ripple_gate') or rp, P.op('floor_map') or bgs['floor']])   # 빛 파형 gate(ripple_gate_setup.py)가 있으면 유지     # 바닥 비율 맞춤(aspect('floor'))을 했으면 유지
     setp(flc, prefit='fill', outputresolution='custom', resolutionw=1280, resolutionh=720)
     flo = get('floor_out', nullTOP, X0 + 850, Y0 - 700)
-    wire(flo, [bgs['floor'] if P.op('ocean') is not None else flc])   # 바다 조각을 넣었으면 빛 링 물결 끔 (ocean_install.py)
+    wire(flo, [bgs['floor'] if (P.op('ocean') is not None and P.op('floor_ripple_gate') is None) else flc])   # 바다 조각만 있으면 빛 링 물결 끔, gate가 있으면 처음 밟을 때만
     print('3. 출력 준비: front_out(배경+해적), side_out(배경), floor_out(배경+물결, 발 원 없음)')
 
     # 4. 엄마 목소리

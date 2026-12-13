@@ -241,6 +241,7 @@ exec(open(project.folder + '/Scripts/td/scene/relink_assets.py', encoding='utf-8
   - 바닥 바다 쪽 = `ocean_floor`(Over: 조각 위 / `bg_floor_sea` 바다 영상 아래, 1280x720 채움) → `bg_floor` 입력 1. **빛 링 물결 끔** (`floor_out` ← `bg_floor`)
   - 움직임은 `ocean_motion.py` (라이다 발 밀림, 발판 물결, 대기 출렁임, 거실 단계에서는 계산 멈춤). 1.8은 1280x1280에 배치 후 가운데 640폭만 보이므로 좌표 배율 `kxy` (2, 1)
   - `setup.py`를 다시 실행해도 이 연결은 유지. 되돌리기는 `ocean_install.py` 맨 위
+  - **빛 파형은 처음 밟을 때만** (12/14): `Scripts/td/scene/ripple_gate_setup.py`. `ripple_gate`(gate) → `floor_ripple_gate`(Cross: 투명 ↔ 빛 파형) → `floor_comp` → `floor_out`. `scene_ctl`이 거실 다음 체험 대기(ready) 중과 처음 밟은 뒤 `FIRST_RIPPLE_S` 2.6초 동안만 켬(0.4초 페이드. 엔딩 뒤 걸어 나갈 때는 꺼짐). 바다/해적 단계에서 밟으면 조각 일렁임만
 
 **설치**: 병합본 `.toe`에서 Textport(`Alt+T`)에 한 줄 실행 → 출력 확인 → `Ctrl+S`.
 ```python

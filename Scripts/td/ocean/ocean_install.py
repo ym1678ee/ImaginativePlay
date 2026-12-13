@@ -156,8 +156,12 @@ def _ocean_install():
     print('3. 바닥: ocean(조각) 위 / bg_floor_sea(바다 영상) 아래 -> ocean_floor -> bg_floor 바다 쪽')
 
     # 4. 빛 링 물결 끄기
-    op('/project1/floor_out').inputConnectors[0].connect(bf)
-    print('4. 빛 링 물결 끔: floor_out <- bg_floor')
+    if P.op('floor_ripple_gate') is not None and P.op('floor_comp') is not None:
+        op('/project1/floor_out').inputConnectors[0].connect(P.op('floor_comp'))
+        print('4. 빛 파형: 처음 밟을 때만 (floor_ripple_gate, ripple_gate_setup.py)')
+    else:
+        op('/project1/floor_out').inputConnectors[0].connect(bf)
+        print('4. 빛 링 물결 끔: floor_out <- bg_floor (처음 밟을 때만 켜려면 scene/ripple_gate_setup.py)')
 
     try:
         final.cook(force=True)

@@ -33,6 +33,8 @@ ENDING_WAIT_FALL = False     # True면 fall 영상 길이(fall_len)만큼은 기
 REARM_EMPTY_S = 3.0          # 거실 복귀 뒤 발이 이 시간 동안 없어야 다음 체험을 받음
 HIDDEN_INDEX = 4             # pirate_switch에서 투명(pirate_none) 입력 번호
 PIRATE_FADE_S = 1.0          # 해적 영상 모드: 바다 -> 해적 영상 전환 시간(초)
+FIRST_RIPPLE_S = 2.6         # 빛 파형(ripple_img)은 거실 대기(ready)와 처음 밟은 뒤 이 시간(초) 동안만 보임 (파형 수명 2.5초)
+RIPPLE_GATE_FADE_S = 0.4     # 빛 파형 켜고 끄는 시간(초)
 
 CTL = '/project1/scene_ctl'
 STATE = '/project1/scene_state'
@@ -42,6 +44,7 @@ SWING_OUT = '/project1/swing_out'
 SWING_LOGIC = '/project1/swing_logic'
 FEET = '/project1/lidar/feet'
 VSEL = '/project1/pirate_vsel'
+RIPPLE_GATE = '/project1/ripple_gate'   # Constant CHOP gate (0~1) -> floor_ripple_gate(Cross) (ripple_gate_setup.py)
 VSTATE = '/project1/pirate_vstate'
 PIRATE_VIDS = ('idle', 'hit', 'fall')     # pirate_vsel 입력 순서
 
@@ -196,6 +199,7 @@ def to_sea(src=''):
     _set_stage(SEA)
     touch()
     _fade_to(1)
+    op(CTL).store('sea_t', absTime.seconds)     # 처음 밟은 시각 (빛 파형은 이 뒤 FIRST_RIPPLE_S 동안만)
     _log('거실 -> 바다 (%s)' % src)
 
 
@@ -315,6 +319,15 @@ def tick():
         if k >= 1.0 or not pvideo():
             c.unstore('pfade')
     _update_playback()
+    g = op(RIPPLE_GATE)                    # 빛 파형: 거실에서 다음 체험 대기(ready) 중 + 처음 밟은 뒤 FIRST_RIPPLE_S 동안만
+    if g is not None:                      # (거실로 돌아온 직후 관람객이 걸어 나가며 밟을 때는 안 보이게, 12/14)
+        want = 1.0 if ((stage() == LIVING and ready()) or now - c.fetch('sea_t', -100.0) < FIRST_RIPPLE_S) else 0.0
+        cur = g.par.const0value.eval()
+        if cur != want:
+            step = (now - c.fetch('gate_t', now)) / max(RIPPLE_GATE_FADE_S, 1e-3)
+            nv = min(cur + step, want) if want > cur else max(cur - step, want)
+            g.par.const0value = round(nv, 3) if abs(nv - want) > 0.002 else want
+    c.store('gate_t', now)
     snd = op('/project1/sound_ctl')        # 배경음 교차 (sound_ctl이 없거나 오류여도 장면은 계속)
     if snd is not None:
         try:

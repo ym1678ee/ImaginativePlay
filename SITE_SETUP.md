@@ -253,7 +253,7 @@ python run_bridge.py            # 또는 start_bridge.bat 더블클릭 (python�
 - [ ] 라이다, 웹캠은 USB-A에. **웹캠은 정면 쪽에서 존 3에 선 관람객을 보게**
 
 **2. 화면 출력** (TD 3-2)
-- [ ] Windows `Win + P` -> 확장, 프로젝터마다 기본 해상도, 배율 100%, 노트북 화면이 주 모니터
+- [ ] Windows `Win + P` -> 확장, 프로젝터마다 1920x1080(바닥은 1920x1200도 됨) **60Hz**, 배율 100%, 노트북 화면이 주 모니터. **화면 설정을 바꾼 뒤에는 TD를 다시 켠다**
 - [ ] 프로젝터 메뉴에서 반전/사다리꼴 먼저 맞춤
 - [ ] **바닥 그림 오른쪽(존 3)이 정면 벽 쪽**이 되게 바닥 투사 방향
 - [ ] TD Textport (한 줄씩), 확인되면 `Ctrl+S`
@@ -263,6 +263,8 @@ python run_bridge.py            # 또는 start_bridge.bat 더블클릭 (python�
   m.assign(front=?, side=?, floor=?)    # 위 번호로
   m.open_all()
   ```
+- [ ] TD 화면 번호는 0부터 (노트북 0). 아직 없는 면은 `floor=9`처럼 두면 건너뜀
+- [ ] 정면 비율 맞춤: `aspect('front', screen_w=1.6, proj_w=2.66)` + `grid()`로 스크린 끝 맞추기 -> `grid(False)` -> `Ctrl+S` (TD 3-2)
 
 **3. 라이다 세팅**
 1. [ ] 연결 확인 -> `view.py`로 눈으로 보기 (2, 3장)

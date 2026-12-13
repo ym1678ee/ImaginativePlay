@@ -302,6 +302,23 @@ m.status()                            # 지금 상태
 - 화면 번호(Windows 식별 번호와 다를 수 있음)는 `monitors()`의 해상도와 위치로 맞춘다. 맞춘 뒤 `Ctrl+S`.
 - 출력은 1280x720(16:9)이고 창에 맞춰 늘어난다. 프로젝터가 16:10(1280x800 등)이면 위아래로 조금 늘어난다.
 - 3개 창을 연 상태에서 FPS를 다시 잰다 (전시 중 실제 부담).
+- TD 화면 번호는 **0부터** 센다 (노트북 0, 프로젝터 1, 2, ...). 없는 면은 목록에 없는 번호(예: `floor=9`)로 두면 건너뛴다.
+- **Windows에서 해상도, 주사율, 화면 배치를 바꾸거나 프로젝터를 새로 연결하면 TD를 다시 켠다.** 켜 둔 채로 바꾸면 창이 노트북 화면 왼쪽 위에 아주 작게(159x27) 열려 프로젝터에는 바탕화면만 보인다 (2026-12-13 현장).
+- 프로젝터는 Windows에서 1920x1080 **60Hz**, 배율 100%. LG 초단초점은 처음 연결하면 4K 30Hz로 잡혔다.
+
+**격자와 정면 비율 맞춤 (2026-12-13)** (Textport)
+```python
+exec(open(project.folder + '/Scripts/td/output/grid.py', encoding='utf-8').read())
+grid()                     # 열린 창에 격자 (흰 테두리, 정사각 칸, 초록 정원, 빨간 십자). grid(False)로 끄기
+exec(open(project.folder + '/Scripts/td/output/aspect.py', encoding='utf-8').read())
+aspect('front', screen_w=1.6, proj_w=2.66, offset_x=0)   # 정면: 투사 2.66m 중 스크린 1.6m 칸에만 영상, 양옆 검정
+aspect_off('front')        # 원래대로
+```
+- `aspect`는 `front_comp -> front_map(GLSL) -> front_out`으로 끼운다. 창과 격자는 계속 `front_out`을 보며, 값은 `front_map`에 저장된다 (`Ctrl+S`).
+- 비율 맞춤한 면에서 `grid()`는 스크린 칸 안에만 격자를 넣는다. 흰 테두리가 스크린 끝에 맞도록 `proj_w`(넓으면 크게), `offset_x`(오른쪽 +)를 고치고 `grid(faces='front')`를 다시 한다.
+- 격자를 켠 채로 저장하지 않는다 (`grid(False)` 뒤 `Ctrl+S`).
+- 정면 그림은 스크린 비율(약 16:15, 768x720)로 받으면 잘림이 없다. 지금 16:9 그림은 가운데가 잘려 들어간다.
+- 측면은 2.66 x 1.5m(16:9) 전체를 쓰므로 비율 맞춤이 필요 없다. 바닥은 라이다 보정과 엮여 있어 `aspect` 대상이 아니다.
 
 > 파라미터 이름은 이 노트북의 TD 2025.33550 설치 폴더(`bin/Lib/tdi/ops/comps/windowCOMP.py`)에서 확인했다. 메뉴 값(Specify Display, 꽉 채움, 커서 숨김)은 이름으로 찾아 넣고, 못 찾으면 "확인 필요"에 메뉴 목록을 출력한다. TD 설치 확인(2026-12-12, 노트북 화면만 연결): 위치 기준 메뉴는 primarydisplay / specifydisplay / alldisplays. 실제 프로젝터로는 아직 미확인.
 

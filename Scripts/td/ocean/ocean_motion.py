@@ -1,6 +1,7 @@
 # ============================================
 #  바다 조각 밀어내기 (ocean_test/motion, Execute DAT, Frame Start)  2026-12-12
-#  디자인 팀 ocean1.7.toe의 execute1을 라이다 발 여러 개로 바꾼 테스트 버전.
+#  디자인 팀 ocean1.7.toe의 execute1을 라이다 발 여러 개로 바꾼 버전. (12/14: ocean1.8 통합본 /project1/ocean에서도 사용)
+#    - ocean1.8은 조각을 1280x1280 정사각형에 배치하고 가운데 640폭만 보이므로 storage kxy = (2, 1)
 #    - 발 위치: /project1/lidar/feet 표의 u, v (0~1, 왼쪽 아래 0,0). 캔버스 전체 = 투사 화면 전체로 본다
 #    - sensor(Constant CHOP)의 active가 1이면 x, y도 발 하나로 더한다 (마우스/수동 테스트용)
 #    - 원본의 COUNT = 22 문제(23~25 조각이 안 움직임)는 조각 목록을 컨테이너 storage에서 읽어 해결
@@ -39,8 +40,8 @@ WAVE = True         # False면 발판 물결로는 조각이 안 움직임
 RIPPLES = '/project1/lidar/ripples'   # 헤더 zone, u, y, t0 (y = v x RIPPLE_ASPECT, t0 = absTime.seconds)
 RIPPLE_ASPECT = 9 / 16                # lidar/oscin1_callbacks의 ASPECT와 같게
 WAVE_SPEED = 320    # 원이 퍼지는 속도 (캔버스 px/초)
-WAVE_WIDTH = 90     # 원의 두께 (캔버스 px). 클수록 한꺼번에 여러 조각이 움직임
-WAVE_PUSH = 45      # 원이 지나갈 때 밀리는 거리 (캔버스 px)
+WAVE_WIDTH = 120    # 원의 두께 (캔버스 px). 클수록 한꺼번에 여러 조각이 움직임 (12/14: 90 -> 120)
+WAVE_PUSH = 90      # 원이 지나갈 때 밀리는 거리 (캔버스 px) (12/14 사용자: 일렁임 더 크게, 45 -> 90)
 WAVE_LIFE = 2.5     # 원이 사라지기까지 (초). 갈수록 약해짐
 
 # --- 대기 출렁임 ('water'에서만) ---
@@ -54,6 +55,8 @@ IDLE_SPREAD = 1.2   # 화면에 동시에 보이는 너울 수 (0이면 모든 �
 # --- 'original' 설정 ---
 PUSH_TIME = 0.1     # 밀려나는 속도 (작을수록 빠름)
 RETURN_TIME = 0.35  # 원위치 복귀 속도
+
+HIDE_SKIP = True    # 바다가 안 보일 때(scene_mix 0) 움직임 계산을 멈춤 (조각 노드 다시 계산 안 함)
 
 _states = {}
 _last = [None]
@@ -176,7 +179,11 @@ def _original(n, st, k, dx, dt):
 
 def onFrameStart(frame):
     comp = me.parent()
+    mx = op('/project1/scene_mix')
+    if HIDE_SKIP and mx is not None and mx['mix'] is not None and mx['mix'].eval() < 0.001:
+        return                                  # 거실 단계(바다가 안 보임)에서는 계산하지 않음
     W, H = comp.fetch('canvas', (640, 1280))
+    KX, KY = comp.fetch('kxy', (1.0, 1.0))  # 조각 좌표 -> 화면: 중심 0.5 + K x tx, 밀림 px -> move.tx = px / (W x K)
     rot0 = comp.fetch('rot0', {})
     now = time.perf_counter()
     dt = min(now - _last[0], 0.1) if _last[0] else 1 / 60
@@ -188,8 +195,8 @@ def onFrameStart(frame):
         base, move = comp.op('base%d' % n), comp.op('move%d' % n)
         if base is None or move is None:
             continue
-        x = 0.5 + base.par.tx.eval()          # 조각 중심 (캔버스 0~1, 위쪽이 +)
-        y = 0.5 + base.par.ty.eval()
+        x = 0.5 + KX * base.par.tx.eval()     # 조각 중심 (캔버스 0~1, 위쪽이 +)
+        y = 0.5 + KY * base.par.ty.eval()
         st = _states.setdefault(n, {'x': 0.0, 'y': 0.0, 'vx': 0.0, 'vy': 0.0, 'direction': 0})
         k, dx, dy = _nearest(x, y, pts, W, H)
 
@@ -203,8 +210,8 @@ def onFrameStart(frame):
             tilt = -TILT_DEG * max(-1.0, min(1.0, st['x'] / PUSH))   # 오른쪽으로 밀리면 시계 방향으로 기욺
             ix, iy, ir = _idle(n, x, y, now)
 
-        _write(move.par.tx, (st['x'] + ix) / W, 1e-5)
-        _write(move.par.ty, (st['y'] + iy) / H, 1e-5)
+        _write(move.par.tx, (st['x'] + ix) / (W * KX), 1e-5)
+        _write(move.par.ty, (st['y'] + iy) / (H * KY), 1e-5)
         if str(n) in rot0 or n in rot0:              # 기울기는 base에서 (조각 자기 중심으로 돌게)
             r0 = rot0.get(n, rot0.get(str(n), 0.0))
             _write(base.par.rotate, r0 + tilt + ir, 0.01)

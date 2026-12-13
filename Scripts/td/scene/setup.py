@@ -118,7 +118,7 @@ def _scene_setup():
         lv = get('bg_%s_living' % face, moviefileinTOP, x, Y0)
         se = get('bg_%s_sea' % face, moviefileinTOP, x, Y0 - 150)
         cr = get('bg_%s' % face, crossTOP, x + 200, Y0 - 75)
-        wire(cr, [lv, se])
+        wire(cr, [lv, (P.op('ocean_floor') if face == 'floor' else None) or se])   # 바다 조각(ocean_install.py)을 넣었으면 유지
         setexpr(cr, 'cross', MIXEXPR)
         setp(cr, outputresolution='custom', resolutionw=1280, resolutionh=720)   # Cross는 입력 1(바다) 크기를 따름. 바다 영상이 정지 중이면 128x128이 됨 (12/14)
         bgs[face] = cr
@@ -159,7 +159,7 @@ def _scene_setup():
     wire(flc, [rp, P.op('floor_map') or bgs['floor']])     # 바닥 비율 맞춤(aspect('floor'))을 했으면 유지
     setp(flc, prefit='fill', outputresolution='custom', resolutionw=1280, resolutionh=720)
     flo = get('floor_out', nullTOP, X0 + 850, Y0 - 700)
-    wire(flo, [flc])
+    wire(flo, [bgs['floor'] if P.op('ocean') is not None else flc])   # 바다 조각을 넣었으면 빛 링 물결 끔 (ocean_install.py)
     print('3. 출력 준비: front_out(배경+해적), side_out(배경), floor_out(배경+물결, 발 원 없음)')
 
     # 4. 엄마 목소리

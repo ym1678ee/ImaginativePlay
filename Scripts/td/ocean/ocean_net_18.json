@@ -1,0 +1,1424 @@
+{
+ "_source": "디자인 팀 ocean1.8.toe (2026-12-14 수신, toeexpand로 추출). final까지 이어진 노드만. moviefilein1 = 배경 base.jpg (미전달)",
+ "canvas": [
+  640,
+  1280
+ ],
+ "out": "final",
+ "background_node": "moviefilein1",
+ "nodes": [
+  {
+   "name": "base1",
+   "type": "TOP:transform",
+   "inputs": [
+    "transform1"
+   ],
+   "xy": [
+    400,
+    150
+   ],
+   "par": {
+    "tx": "-0.02",
+    "ty": "0.46",
+    "rotate": "-200",
+    "sx": "0.8",
+    "sy": "0.8"
+   }
+  },
+  {
+   "name": "base2",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit2"
+   ],
+   "xy": [
+    400,
+    -75
+   ],
+   "par": {
+    "tx": "0.13",
+    "ty": "0.44",
+    "rotate": "-94",
+    "sx": "0.4",
+    "sy": "0.4"
+   }
+  },
+  {
+   "name": "base3",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit3"
+   ],
+   "xy": [
+    400,
+    -175
+   ],
+   "par": {
+    "tx": "0.15",
+    "ty": "0.4",
+    "rotate": "13",
+    "sx": "0.25",
+    "sy": "0.25"
+   }
+  },
+  {
+   "name": "base4",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit4"
+   ],
+   "xy": [
+    400,
+    -300
+   ],
+   "par": {
+    "tx": "0.2",
+    "ty": "0.37",
+    "sx": "0.15",
+    "sy": "0.15"
+   }
+  },
+  {
+   "name": "base5",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit5"
+   ],
+   "xy": [
+    400,
+    -400
+   ],
+   "par": {
+    "tx": "0.21",
+    "ty": "0.32",
+    "sx": "0.3",
+    "sy": "0.3"
+   }
+  },
+  {
+   "name": "base6",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit6"
+   ],
+   "xy": [
+    400,
+    -525
+   ],
+   "par": {
+    "tx": "-0.16",
+    "ty": "0.33",
+    "sx": "0.35",
+    "sy": "0.35"
+   }
+  },
+  {
+   "name": "base7",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit7"
+   ],
+   "xy": [
+    400,
+    -625
+   ],
+   "par": {
+    "tx": "-0.03",
+    "ty": "0.29",
+    "sx": "0.3",
+    "sy": "0.3"
+   }
+  },
+  {
+   "name": "base8",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit8"
+   ],
+   "xy": [
+    400,
+    -750
+   ],
+   "par": {
+    "tx": "0.11",
+    "ty": "0.2",
+    "sx": "0.3",
+    "sy": "0.3"
+   }
+  },
+  {
+   "name": "base9",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit9"
+   ],
+   "xy": [
+    400,
+    -850
+   ],
+   "par": {
+    "tx": "-0.15",
+    "ty": "0.22",
+    "sx": "0.35",
+    "sy": "0.35"
+   }
+  },
+  {
+   "name": "base10",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit10"
+   ],
+   "xy": [
+    400,
+    -975
+   ],
+   "par": {
+    "tx": "0.2",
+    "ty": "0.1",
+    "rotate": "4",
+    "sx": "0.35",
+    "sy": "0.35",
+    "px": "0.35",
+    "py": "0.5"
+   }
+  },
+  {
+   "name": "base11",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit11"
+   ],
+   "xy": [
+    400,
+    -1100
+   ],
+   "par": {
+    "tx": "-0.11",
+    "ty": "0.1",
+    "rotate": "173",
+    "sx": "0.25",
+    "sy": "0.25"
+   }
+  },
+  {
+   "name": "base12",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit12"
+   ],
+   "xy": [
+    400,
+    -1200
+   ],
+   "par": {
+    "tx": "-0.15",
+    "ty": "0.04",
+    "rotate": "4",
+    "sx": "0.25",
+    "sy": "0.25"
+   }
+  },
+  {
+   "name": "base13",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit13"
+   ],
+   "xy": [
+    400,
+    -1325
+   ],
+   "par": {
+    "tx": "-0.07",
+    "ty": "0.07",
+    "rotate": "4",
+    "sx": "0.35",
+    "sy": "0.4"
+   }
+  },
+  {
+   "name": "base14",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit14"
+   ],
+   "xy": [
+    400,
+    -1425
+   ],
+   "par": {
+    "tx": "-0.18",
+    "ty": "-0.06",
+    "rotate": "-13",
+    "sx": "0.3",
+    "sy": "0.3"
+   }
+  },
+  {
+   "name": "base15",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit15"
+   ],
+   "xy": [
+    400,
+    -1550
+   ],
+   "par": {
+    "tx": "0.19",
+    "ty": "0.03",
+    "rotate": "4",
+    "sx": "0.3",
+    "sy": "0.4"
+   }
+  },
+  {
+   "name": "base16",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit16"
+   ],
+   "xy": [
+    400,
+    -1650
+   ],
+   "par": {
+    "tx": "0.22",
+    "ty": "-0.02",
+    "rotate": "-30",
+    "sx": "0.5",
+    "sy": "0.5"
+   }
+  },
+  {
+   "name": "base17",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit17"
+   ],
+   "xy": [
+    400,
+    -1775
+   ],
+   "par": {
+    "tx": "-0.2",
+    "ty": "-0.11",
+    "rotate": "-100",
+    "sx": "0.23",
+    "sy": "0.23"
+   }
+  },
+  {
+   "name": "base18",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit18"
+   ],
+   "xy": [
+    400,
+    -1875
+   ],
+   "par": {
+    "tx": "0.24",
+    "ty": "-0.1",
+    "rotate": "-178",
+    "sx": "0.4",
+    "sy": "0.4"
+   }
+  },
+  {
+   "name": "base19",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit19"
+   ],
+   "xy": [
+    400,
+    -2000
+   ],
+   "par": {
+    "tx": "-0.18",
+    "ty": "-0.14",
+    "rotate": "-182",
+    "sx": "0.6",
+    "sy": "0.6"
+   }
+  },
+  {
+   "name": "base20",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit20"
+   ],
+   "xy": [
+    400,
+    -2125
+   ],
+   "par": {
+    "tx": "0.2",
+    "ty": "-0.16",
+    "rotate": "-221",
+    "sx": "0.3",
+    "sy": "0.3"
+   }
+  },
+  {
+   "name": "base21",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit21"
+   ],
+   "xy": [
+    400,
+    -2225
+   ],
+   "par": {
+    "tx": "-0.1",
+    "ty": "-0.1",
+    "rotate": "-178",
+    "sx": "0.4",
+    "sy": "0.4"
+   }
+  },
+  {
+   "name": "base22",
+   "type": "TOP:transform",
+   "inputs": [
+    "fit22"
+   ],
+   "xy": [
+    400,
+    -2350
+   ],
+   "par": {
+    "tx": "-0.1",
+    "ty": "-0.24",
+    "rotate": "186",
+    "sx": "0.2",
+    "sy": "0.2"
+   }
+  },
+  {
+   "name": "comp1",
+   "type": "TOP:comp",
+   "inputs": [
+    "move2",
+    "move1",
+    "move3",
+    "move4",
+    "move5",
+    "move6",
+    "move7",
+    "move8",
+    "move9",
+    "move10",
+    "move11",
+    "move12",
+    "move13",
+    "move14",
+    "move15",
+    "move16",
+    "move17",
+    "move18",
+    "move19",
+    "move20",
+    "move21",
+    "move22",
+    "moviefilein1"
+   ],
+   "xy": [
+    1100,
+    -400
+   ],
+   "par": {
+    "operand": "over",
+    "resolutionw": "640",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "final",
+   "type": "TOP:null",
+   "inputs": [
+    "fit26"
+   ],
+   "xy": [
+    1450,
+    -400
+   ],
+   "par": {}
+  },
+  {
+   "name": "fit2",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie2"
+   ],
+   "xy": [
+    200,
+    -75
+   ],
+   "par": {
+    "sx": "0.6",
+    "sy": "0.4",
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit3",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie3"
+   ],
+   "xy": [
+    200,
+    -175
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit4",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie4"
+   ],
+   "xy": [
+    200,
+    -300
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit5",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie5"
+   ],
+   "xy": [
+    200,
+    -400
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit6",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie6"
+   ],
+   "xy": [
+    200,
+    -525
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit7",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie7"
+   ],
+   "xy": [
+    200,
+    -625
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit8",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie8"
+   ],
+   "xy": [
+    200,
+    -750
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit9",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie9"
+   ],
+   "xy": [
+    200,
+    -850
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit10",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie10"
+   ],
+   "xy": [
+    200,
+    -975
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit11",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie11"
+   ],
+   "xy": [
+    200,
+    -1100
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit12",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie12"
+   ],
+   "xy": [
+    200,
+    -1200
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit13",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie13"
+   ],
+   "xy": [
+    200,
+    -1325
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit14",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie14"
+   ],
+   "xy": [
+    200,
+    -1425
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit15",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie15"
+   ],
+   "xy": [
+    200,
+    -1550
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit16",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie16"
+   ],
+   "xy": [
+    200,
+    -1650
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit17",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie17"
+   ],
+   "xy": [
+    200,
+    -1775
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit18",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie18"
+   ],
+   "xy": [
+    200,
+    -1875
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit19",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie19"
+   ],
+   "xy": [
+    200,
+    -2000
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit20",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie20"
+   ],
+   "xy": [
+    200,
+    -2125
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit21",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie21"
+   ],
+   "xy": [
+    200,
+    -2225
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit22",
+   "type": "TOP:fit",
+   "inputs": [
+    "movie22"
+   ],
+   "xy": [
+    200,
+    -2350
+   ],
+   "par": {
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "fit26",
+   "type": "TOP:fit",
+   "inputs": [
+    "comp1"
+   ],
+   "xy": [
+    1275,
+    -400
+   ],
+   "par": {
+    "fit": "fitvert",
+    "outputresolution": "custom",
+    "resolutionw": "640",
+    "resolutionh": "1280",
+    "outputaspect": "resolution"
+   }
+  },
+  {
+   "name": "move1",
+   "type": "TOP:transform",
+   "inputs": [
+    "base1"
+   ],
+   "xy": [
+    600,
+    150
+   ],
+   "par": {}
+  },
+  {
+   "name": "move2",
+   "type": "TOP:transform",
+   "inputs": [
+    "base2"
+   ],
+   "xy": [
+    600,
+    -75
+   ],
+   "par": {}
+  },
+  {
+   "name": "move3",
+   "type": "TOP:transform",
+   "inputs": [
+    "base3"
+   ],
+   "xy": [
+    600,
+    -175
+   ],
+   "par": {}
+  },
+  {
+   "name": "move4",
+   "type": "TOP:transform",
+   "inputs": [
+    "base4"
+   ],
+   "xy": [
+    600,
+    -300
+   ],
+   "par": {}
+  },
+  {
+   "name": "move5",
+   "type": "TOP:transform",
+   "inputs": [
+    "base5"
+   ],
+   "xy": [
+    600,
+    -400
+   ],
+   "par": {}
+  },
+  {
+   "name": "move6",
+   "type": "TOP:transform",
+   "inputs": [
+    "base6"
+   ],
+   "xy": [
+    600,
+    -525
+   ],
+   "par": {
+    "tx": "-3.02759e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move7",
+   "type": "TOP:transform",
+   "inputs": [
+    "base7"
+   ],
+   "xy": [
+    600,
+    -625
+   ],
+   "par": {
+    "tx": "2.73729e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move8",
+   "type": "TOP:transform",
+   "inputs": [
+    "base8"
+   ],
+   "xy": [
+    600,
+    -750
+   ],
+   "par": {}
+  },
+  {
+   "name": "move9",
+   "type": "TOP:transform",
+   "inputs": [
+    "base9"
+   ],
+   "xy": [
+    600,
+    -850
+   ],
+   "par": {
+    "tx": "-2.46262e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move10",
+   "type": "TOP:transform",
+   "inputs": [
+    "base10"
+   ],
+   "xy": [
+    600,
+    -975
+   ],
+   "par": {}
+  },
+  {
+   "name": "move11",
+   "type": "TOP:transform",
+   "inputs": [
+    "base11"
+   ],
+   "xy": [
+    600,
+    -1100
+   ],
+   "par": {
+    "tx": "2.97631e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move12",
+   "type": "TOP:transform",
+   "inputs": [
+    "base12"
+   ],
+   "xy": [
+    600,
+    -1200
+   ],
+   "par": {
+    "tx": "-4.08456e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move13",
+   "type": "TOP:transform",
+   "inputs": [
+    "base13"
+   ],
+   "xy": [
+    600,
+    -1325
+   ],
+   "par": {
+    "tx": "3.48648e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move14",
+   "type": "TOP:transform",
+   "inputs": [
+    "base14"
+   ],
+   "xy": [
+    600,
+    -1425
+   ],
+   "par": {
+    "tx": "-3.77838e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move15",
+   "type": "TOP:transform",
+   "inputs": [
+    "base15"
+   ],
+   "xy": [
+    600,
+    -1550
+   ],
+   "par": {}
+  },
+  {
+   "name": "move16",
+   "type": "TOP:transform",
+   "inputs": [
+    "base16"
+   ],
+   "xy": [
+    600,
+    -1650
+   ],
+   "par": {}
+  },
+  {
+   "name": "move17",
+   "type": "TOP:transform",
+   "inputs": [
+    "base17"
+   ],
+   "xy": [
+    600,
+    -1775
+   ],
+   "par": {
+    "tx": "-2.85038e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move18",
+   "type": "TOP:transform",
+   "inputs": [
+    "base18"
+   ],
+   "xy": [
+    600,
+    -1875
+   ],
+   "par": {}
+  },
+  {
+   "name": "move19",
+   "type": "TOP:transform",
+   "inputs": [
+    "base19"
+   ],
+   "xy": [
+    600,
+    -2000
+   ],
+   "par": {
+    "tx": "-2.94863e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move20",
+   "type": "TOP:transform",
+   "inputs": [
+    "base20"
+   ],
+   "xy": [
+    600,
+    -2125
+   ],
+   "par": {}
+  },
+  {
+   "name": "move21",
+   "type": "TOP:transform",
+   "inputs": [
+    "base21"
+   ],
+   "xy": [
+    600,
+    -2225
+   ],
+   "par": {
+    "tx": "3.61289e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "move22",
+   "type": "TOP:transform",
+   "inputs": [
+    "base22"
+   ],
+   "xy": [
+    600,
+    -2350
+   ],
+   "par": {
+    "tx": "4.30211e-05",
+    "ty": "0"
+   }
+  },
+  {
+   "name": "movie1",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    150
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_01.png"
+   }
+  },
+  {
+   "name": "movie2",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -75
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_02.png"
+   }
+  },
+  {
+   "name": "movie3",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -175
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_03.png"
+   }
+  },
+  {
+   "name": "movie4",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -300
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_04.png"
+   }
+  },
+  {
+   "name": "movie5",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -400
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_05.png"
+   }
+  },
+  {
+   "name": "movie6",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -525
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_06.png"
+   }
+  },
+  {
+   "name": "movie7",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -625
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_07.png"
+   }
+  },
+  {
+   "name": "movie8",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -750
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_08.png"
+   }
+  },
+  {
+   "name": "movie9",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -850
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_09.png"
+   }
+  },
+  {
+   "name": "movie10",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -975
+   ],
+   "par": {
+    "file": "E:/ImmersiveAITechnology/ocean/01-파도/조각/crop/wave_piece_10.png"
+   }
+  },
+  {
+   "name": "movie11",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1100
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_11.png"
+   }
+  },
+  {
+   "name": "movie12",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1200
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_12.png"
+   }
+  },
+  {
+   "name": "movie13",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1325
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_13.png"
+   }
+  },
+  {
+   "name": "movie14",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1425
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_14.png"
+   }
+  },
+  {
+   "name": "movie15",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1550
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_15.png"
+   }
+  },
+  {
+   "name": "movie16",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1650
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_16.png"
+   }
+  },
+  {
+   "name": "movie17",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1775
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_17.png"
+   }
+  },
+  {
+   "name": "movie18",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -1875
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_18.png"
+   }
+  },
+  {
+   "name": "movie19",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -2000
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_19.png"
+   }
+  },
+  {
+   "name": "movie20",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -2125
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_20.png"
+   }
+  },
+  {
+   "name": "movie21",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -2225
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_21.png"
+   }
+  },
+  {
+   "name": "movie22",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    25,
+    -2350
+   ],
+   "par": {
+    "file": "ocean/01-파도/조각/crop/wave_piece_22.png"
+   }
+  },
+  {
+   "name": "moviefilein1",
+   "type": "TOP:moviefilein",
+   "inputs": [],
+   "xy": [
+    950,
+    -200
+   ],
+   "par": {
+    "file": "ocean/01-파도/base.jpg"
+   }
+  },
+  {
+   "name": "transform1",
+   "type": "TOP:transform",
+   "inputs": [
+    "movie1"
+   ],
+   "xy": [
+    200,
+    275
+   ],
+   "par": {
+    "sx": "0.5",
+    "sy": "0.4",
+    "outputresolution": "custom",
+    "resolutionw": "1280",
+    "resolutionh": "1280",
+    "outputaspect": "resolution",
+    "inputfiltertype": "nearest"
+   }
+  }
+ ]
+}

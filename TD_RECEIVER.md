@@ -236,6 +236,12 @@ exec(open(project.folder + '/Scripts/td/scene/relink_assets.py', encoding='utf-8
   - Textport: `m = op('/project1/sound_ctl').module` → `m.status()`, `m.reopen()`(출력 장치/파일을 바꾼 뒤), `m.sfx('hit')`, `m.mute(True)`
   - 이 노트북에서 무음 wav로 시작, 바다 전환(이전 프로세스 종료), 효과음 2개 동시, 정지, TD 종료 시 자동 종료 확인. TD 안에서는 미확인
 
+- **바다 조각 (바닥)** (2026-12-14, 디자인 팀 ocean1.8): `exec(open(project.folder + '/Scripts/td/ocean/ocean_install.py', encoding='utf-8').read())`
+  - `/project1/ocean`: ocean1.8의 노드 92개를 `Scripts/td/ocean/ocean_net_18.json`대로 그대로 만든다 (이미지 `assets/ocean_parts2/`, 배경 base.jpg는 빼고 투명)
+  - 바닥 바다 쪽 = `ocean_floor`(Over: 조각 위 / `bg_floor_sea` 바다 영상 아래, 1280x720 채움) → `bg_floor` 입력 1. **빛 링 물결 끔** (`floor_out` ← `bg_floor`)
+  - 움직임은 `ocean_motion.py` (라이다 발 밀림, 발판 물결, 대기 출렁임, 거실 단계에서는 계산 멈춤). 1.8은 1280x1280에 배치 후 가운데 640폭만 보이므로 좌표 배율 `kxy` (2, 1)
+  - `setup.py`를 다시 실행해도 이 연결은 유지. 되돌리기는 `ocean_install.py` 맨 위
+
 **설치**: 병합본 `.toe`에서 Textport(`Alt+T`)에 한 줄 실행 → 출력 확인 → `Ctrl+S`.
 ```python
 exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read())

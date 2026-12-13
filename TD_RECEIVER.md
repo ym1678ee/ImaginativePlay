@@ -217,7 +217,16 @@ exec(open(project.folder + '/Scripts/td/scene/relink_assets.py', encoding='utf-8
 ```
 - 배경은 **영상(mp4, mov 등)도 된다** (파일 찾기·재생 관리 코드는 가짜 TD 환경으로 확인, 이미지 상태로 TD 재설치 후 장면 흐름 정상 확인 2026-12-12. 실제 영상 파일로는 아직 미확인). 영상이면 Play Mode = Sequential, 끝나면 처음부터 반복으로 설정되고, `scene_ctl`이 **보이는 쪽만 재생**한다 (거실이면 바다 영상 정지, 바다면 거실 영상 정지, 전환 중에는 둘 다).
 - 영상 권장: **1280×720 이하, HAP 코덱**(그래픽 카드로 풀어 CPU 부담이 적음, 파일은 큼). H.264도 되지만 크로스페이드 중에는 6개 중 최대 6개가 동시에 재생되니 **하나 넣을 때마다 FPS를 확인**한다. 영상 속 소리는 재생되지 않는다.
-- 해적을 영상으로 바꾸려면 투명도가 있는 형식(HAP Alpha, ProRes 4444, PNG 연속 이미지)이어야 하고, 맞을 때마다 처음부터 재생하는 처리와 `HIT1_LEN`/`HIT2_LEN` 조정이 추가로 필요하다 (아직 미지원).
+- **해적 영상 모드** (2026-12-14): 해적 단계에서 **정면 전체를 해적 영상으로 바꾼다** (배경 위에 겹치는 방식이 아니라 통째로 교체, 투명도 필요 없음).
+  `assets/temp/`에 `pirate_idle`, `pirate_hit`, `pirate_fall` 영상(확장자 자유)을 넣고 한 번 설치한다. 이후 파일만 바꿀 때는 `relink_assets.py`.
+  ```python
+  exec(open(project.folder + '/Scripts/td/scene/pirate_video_setup.py', encoding='utf-8').read())
+  ```
+  - 연결: `front_comp` → `front_scene` (Cross, 입력 1 = `pirate_vsel`) → `front_map`(비율 맞춤) → `front_out`. 해적 영상도 정면 배경과 똑같이 1.6x1.5 스크린에 맞춰진다.
+  - `pirate_vsel` 입력 0 idle(반복) / 1 hit / 2 fall. `pirate_vstate`: `pmix`(0 배경, 1 해적 영상), `hit_len`, `fall_len`(`relink_assets.py`의 `PIRATE_LEN`, 지금 2초. 없으면 파일 길이).
+  - 흐름: 해적 등장 = 바다 → idle 1초 전환(`PIRATE_FADE_S`) / 스윙 1, 2회 = hit 처음부터 재생 후 idle / 3회 = fall 재생 후 마지막 장면 유지 + 엄마 목소리 / 엔딩은 `fall_len`과 `ENDING_HOLD_S` 중 긴 만큼 유지 → 배경과 함께 5초 동안 거실로.
+  - 이미지 해적(`pirate_switch`)은 이 모드에서 계속 숨긴다. 되돌리기: `front_map`(없으면 `front_out`) 입력 0을 `front_comp`로 다시 연결하고 `pirate_vsel` 삭제.
+  - 가짜 TD 환경으로 흐름 확인, 실제 TD와 영상으로는 미확인.
 
 **설치**: 병합본 `.toe`에서 Textport(`Alt+T`)에 한 줄 실행 → 출력 확인 → `Ctrl+S`.
 ```python

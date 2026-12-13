@@ -240,6 +240,7 @@ python run_bridge.py            # 또는 start_bridge.bat 더블클릭 (python�
 - [ ] `.toe`(예제 노드 정리 후 저장본), `assets/`, `Scripts/lidar_bridge/config.json`을 USB에도 복사
 - [ ] 실제 에셋을 `assets/temp/`에 같은 이름(확장자 자유)으로 넣고 Textport에서 `relink_assets.py` 실행 (TD 3-1)
   - 배경 6개 `living_front/side/floor`, `sea_front/side/floor` + `mom_voice`
+  - 해적 영상 3개 `pirate_idle/hit/fall` (정면 통째 교체). 처음 한 번은 `pirate_video_setup.py` (TD 3-1)
   - 영상은 1280x720 이하, HAP 권장. 하나 넣을 때마다 FPS 확인
   - 엄마 목소리는 **앞에 무음 1초**, 말이 **5초 안에** 끝나게
 
@@ -284,6 +285,8 @@ python run_bridge.py            # 또는 start_bridge.bat 더블클릭 (python�
 - [ ] 스태프 키 S(바다) / P(해적) / O(거실)
 - [ ] **창 3개를 띄운 상태에서 FPS** 측정
 - [ ] 엄마 목소리가 현장 스피커에서 잘리지 않는지
+  - 프로젝터(HDMI)를 연결하면 Windows 출력 장치가 프로젝터로 바뀐다 (12/14: PT-VMZ61로 바뀌어 있었음). 출력 장치를 스피커로 되돌린 뒤 **TD를 다시 켠다**. 다시 켜기 전에는 TD 신호는 나오는데 소리가 안 나고, 볼륨 믹서에 TouchDesigner가 안 보였다 (2026-12-14 사용자 확인: 재시작 후 정상)
+  - `mom_voice`는 wav 권장. 휴대폰 녹음(m4a)은 wav로 바꿔 넣는다 (12/14: 44.1kHz 모노, 앞 무음 1.8초, 5.3초)
 - [ ] 존 3 위치에서 웹캠 거리 기준(`MIN_SW`)이 맞는지
 
 **5. 안정성** (10장)

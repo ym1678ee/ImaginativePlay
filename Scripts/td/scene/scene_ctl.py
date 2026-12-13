@@ -11,6 +11,12 @@
 #  상태 노드
 #    scene_state (Constant CHOP): stage(0~3), t(마지막 활동 시각, absTime.seconds), ready(1 = 다음 체험 받음)
 #    scene_mix   (Constant CHOP): mix(0 = 거실, 1 = 바다). 배경 Cross TOP 3개와 해적 투명도가 이 값을 쓴다
+#
+#  해적 영상 모드 (2026-12-14, pirate_video_setup.py 설치 뒤. pirate_vsel이 있으면 켜짐)
+#    정면 = front_scene (Cross: front_comp <-> pirate_vsel, cross = pirate_vstate pmix)
+#    해적 등장: pmix 0 -> 1 (PIRATE_FADE_S), 거실 복귀: 1 -> 0 (FADE_S, 배경 전환과 함께)
+#    이미지 해적(pirate_switch)은 계속 숨김. 엔딩은 fall 영상 길이와 ENDING_HOLD_S 중 긴 쪽만큼 유지
+#    pirate_vstate (Constant CHOP): pmix, hit_len, fall_len (길이는 relink_assets.py가 파일에서 읽어 넣음)
 # ============================================
 
 LIVING, SEA, PIRATE, ENDING = 0, 1, 2, 3
@@ -24,6 +30,7 @@ PIRATE_IDLE_S = 60.0         # 해적 단계에서 스윙이 이 시간 동안 �
 ENDING_HOLD_S = 5.0          # 쓰러진 뒤 거실 전환을 시작하기까지(초). 엄마 목소리 길이와 맞춘다
 REARM_EMPTY_S = 3.0          # 거실 복귀 뒤 발이 이 시간 동안 없어야 다음 체험을 받음
 HIDDEN_INDEX = 4             # pirate_switch에서 투명(pirate_none) 입력 번호
+PIRATE_FADE_S = 1.0          # 해적 영상 모드: 바다 -> 해적 영상 전환 시간(초)
 
 CTL = '/project1/scene_ctl'
 STATE = '/project1/scene_state'
@@ -32,6 +39,9 @@ SWITCH = '/project1/pirate_switch'
 SWING_OUT = '/project1/swing_out'
 SWING_LOGIC = '/project1/swing_logic'
 FEET = '/project1/lidar/feet'
+VSEL = '/project1/pirate_vsel'
+VSTATE = '/project1/pirate_vstate'
+PIRATE_VIDS = ('idle', 'hit', 'fall')     # pirate_vsel 입력 순서
 
 
 # ---------- 읽기 ----------
@@ -60,6 +70,16 @@ def is_pirate():
     return stage() == PIRATE
 
 
+def pvideo():
+    """해적 영상 모드인가 (pirate_video_setup.py 설치됨)."""
+    return op(VSEL) is not None and op(VSTATE) is not None
+
+
+def pmix():
+    v = op(VSTATE)
+    return v.par.const0value.eval() if v is not None else 0.0
+
+
 def feet_count():
     f = op(FEET)
     return max(f.numRows - 1, 0) if f is not None else 0
@@ -81,6 +101,52 @@ def touch():
 
 def _fade_to(target):
     op(CTL).store('fade', (mix(), float(target), absTime.seconds))
+
+
+def _pfade_to(target, dur):
+    if pvideo():
+        op(CTL).store('pfade', (pmix(), float(target), absTime.seconds, float(dur)))
+
+
+def _pulse(o, name):
+    p = getattr(o.par, name, None)
+    if p is not None and p.isPulse:
+        p.pulse()
+        return True
+    return False
+
+
+def show_pirate_clip(idx):
+    """해적 영상 idx(0 idle, 1 hit, 2 fall)를 처음부터 재생하고 정면에 보이게 한다."""
+    if not pvideo():
+        return
+    o = op('/project1/pirate_vid_%s' % PIRATE_VIDS[idx])
+    if o is not None:
+        try:
+            o.par.cuepoint = 0
+        except Exception:
+            pass
+        _pulse(o, 'cuepulse')
+        p = getattr(o.par, 'play', None)
+        if p is not None:
+            p.val = True
+    op(VSEL).par.index = idx
+
+
+def _hide_images():
+    sw = op(SWITCH)
+    if sw is not None and sw.par.index.eval() != HIDDEN_INDEX:
+        sw.par.index = HIDDEN_INDEX
+
+
+def _ending_hold():
+    h = ENDING_HOLD_S
+    if pvideo():
+        try:
+            h = max(h, op(VSTATE)['fall_len'].eval())
+        except Exception:
+            pass
+    return h
 
 
 def _reset_swing():
@@ -108,6 +174,17 @@ def _update_playback():
             p = getattr(o.par, 'play', None)
             if p is not None and bool(p.eval()) != want:
                 p.val = want
+    if pvideo():                        # 해적 영상: 안 보이면 모두 정지, 보이면 idle은 계속 재생 (hit/fall은 show_pirate_clip이 재생)
+        on = pmix() > 0.001
+        for i, n in enumerate(PIRATE_VIDS):
+            o = op('/project1/pirate_vid_%s' % n)
+            p = getattr(o.par, 'play', None) if o is not None else None
+            if p is None:
+                continue
+            want = on and (i == 0 or op(VSEL).par.index.eval() == i)
+            if not on or i == 0:
+                if bool(p.eval()) != want:
+                    p.val = want
 
 
 # ---------- 단계 전환 ----------
@@ -132,7 +209,12 @@ def to_pirate(src=''):
     _set_stage(PIRATE)
     touch()
     _reset_swing()
-    op(SWITCH).par.index = 0
+    if pvideo():
+        _hide_images()
+        show_pirate_clip(0)
+        _pfade_to(1, PIRATE_FADE_S)
+    else:
+        op(SWITCH).par.index = 0
     _log('해적 등장 (%s)' % src)
 
 
@@ -148,6 +230,7 @@ def to_living(src='', force_ready=False):
     _set_stage(LIVING)
     touch()
     _fade_to(0)
+    _pfade_to(0, FADE_S)                # 해적 영상도 배경 전환과 함께 사라짐
     _set_ready(force_ready)
     op(CTL).store('empty_since', None)
     _reset_swing()                      # count 0 -> count_event는 거실 단계라 해적 화면을 건드리지 않음 (투명도로 사라짐)
@@ -157,7 +240,11 @@ def to_living(src='', force_ready=False):
 def init(src='설치'):
     """즉시 거실(전환 없이), 다음 체험 받음."""
     op(CTL).unstore('fade')
+    op(CTL).unstore('pfade')
     op(MIX).par.const0value = 0
+    if pvideo():
+        op(VSTATE).par.const0value = 0
+        op(VSEL).par.index = 0
     _set_stage(LIVING)
     _set_ready(True)
     touch()
@@ -215,6 +302,15 @@ def tick():
         if k >= 1.0:
             c.unstore('fade')
             f = None
+    pf = c.fetch('pfade', None)         # 해적 영상 전환
+    if pf is not None:
+        a, b, t0, d = pf
+        k = min(max((now - t0) / max(d, 1e-3), 0.0), 1.0)
+        k = k * k * (3 - 2 * k)
+        if pvideo():
+            op(VSTATE).par.const0value = a + (b - a) * k
+        if k >= 1.0 or not pvideo():
+            c.unstore('pfade')
     _update_playback()
 
     s = stage()
@@ -237,8 +333,10 @@ def tick():
         elif now - last_active() >= SEA_IDLE_S:
             to_living('바다 단계 발 없음 %.0f초' % SEA_IDLE_S)
     elif s == PIRATE:
+        if pvideo():
+            _hide_images()
         if now - last_active() >= PIRATE_IDLE_S:
             to_living('해적 단계 스윙 없음 %.0f초' % PIRATE_IDLE_S)
     elif s == ENDING:
-        if now - last_active() >= ENDING_HOLD_S:
+        if now - last_active() >= _ending_hold():
             to_living('엔딩 끝')

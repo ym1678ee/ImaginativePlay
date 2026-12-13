@@ -315,6 +315,14 @@ def tick():
         if k >= 1.0 or not pvideo():
             c.unstore('pfade')
     _update_playback()
+    snd = op('/project1/sound_ctl')        # 배경음 교차 (sound_ctl이 없거나 오류여도 장면은 계속)
+    if snd is not None:
+        try:
+            snd.module.tick(mix())
+        except Exception as e:
+            if not c.fetch('snd_err', False):
+                c.store('snd_err', True)
+                print('[장면] sound_ctl 오류:', e)
 
     s = stage()
     if s == LIVING:

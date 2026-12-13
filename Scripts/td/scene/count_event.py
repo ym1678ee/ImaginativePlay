@@ -6,6 +6,7 @@
 #              pirate_vsel 입력 0 idle(반복) / 1 hit(1, 2회. 처음부터 재생 후 idle로) / 2 fall(3회. 마지막 장면 유지)
 #              영상 모드가 아니면 예전처럼 pirate_switch 이미지(0 대기, 1 휘청, 2 크게 휘청, 3 쓰러짐)
 #              엄마 목소리는 winsound로 재생 (MOM_WINSOUND, Windows 기본 출력 장치)
+#              효과음: 1, 2회 sfx_hit / 3회 sfx_hit + sfx_fall (sound_ctl)
 # ============================================
 
 HIT1_LEN = 1.0   # 이미지 모드: 휘청 클립 길이(초)
@@ -57,6 +58,17 @@ def play_mom():
     play('/project1/mom_voice')
 
 
+def sfx(name):
+    """효과음 (sound_ctl). 없거나 오류면 조용히 넘어감."""
+    snd = op('/project1/sound_ctl')
+    if snd is None:
+        return
+    try:
+        snd.module.sfx(name)
+    except Exception as e:
+        print('효과음 오류:', e)
+
+
 def video():
     return op(VSEL) is not None
 
@@ -97,6 +109,7 @@ def onValueChange(channel, sampleIndex, val, prev):
             print('해적: 대기')
 
     elif n in (1, 2):                   # 1, 2회 → 휘청
+        sfx('hit')
         if v:
             clip(1)
             st = op(VSTATE)
@@ -107,6 +120,8 @@ def onValueChange(channel, sampleIndex, val, prev):
         print('해적: 휘청' if n == 1 else '해적: 크게 휘청')
 
     elif n >= 3:                        # 3회 → 쓰러짐 + 엄마 목소리 → 엔딩
+        sfx('hit')
+        sfx('fall')
         if v:
             me.store('hit_tok', me.fetch('hit_tok', 0) + 1)   # 남은 idle 예약 취소
             clip(2)

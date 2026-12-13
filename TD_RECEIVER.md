@@ -228,6 +228,14 @@ exec(open(project.folder + '/Scripts/td/scene/relink_assets.py', encoding='utf-8
   - 이미지 해적(`pirate_switch`)은 이 모드에서 계속 숨긴다. 되돌리기: `front_map`(없으면 `front_out`) 입력 0을 `front_comp`로 다시 연결하고 `pirate_vsel` 삭제.
   - 가짜 TD 환경으로 흐름 확인, 실제 TD와 영상으로는 미확인.
 
+- **배경음 / 효과음** (2026-12-14, `sound_ctl`): 엄마 목소리와 같은 **winsound** 방식 (Windows 기본 출력 장치). TD 소리 노드는 프로젝터 연결 뒤 소리가 안 나는 일이 반복되어 쓰지 않음. MCI 방식도 TD 안에서 소리가 안 나서 바꿈.
+  - winsound는 한 프로세스에 한 소리만 나므로 소리마다 `sound_player.py`를 `pythonw`(Python314)로 따로 띄운다. TD가 꺼지면 배경음 프로세스도 스스로 끝남
+  - 파일 `assets/temp/` (**wav만**, mp3는 wav로 바꿔 넣음): `living_music`(거실 반복), `sea_music`(바다+해적 반복), `sfx_hit`(스윙 1, 2, 3회), `sfx_fall`(3회)
+  - 배경음은 `scene_mix` 0.5에서 바로 바뀜 (볼륨 조절이 없어 교차 페이드 없음). 볼륨은 wav 파일 자체 크기
+  - 설치: `exec(open(project.folder + '/Scripts/td/scene/sound_setup.py', encoding='utf-8').read())` (sound_ctl 만들기, scene_ctl/count_event 교체, 백업 `Backup/sound_<시각>/`)
+  - Textport: `m = op('/project1/sound_ctl').module` → `m.status()`, `m.reopen()`(출력 장치/파일을 바꾼 뒤), `m.sfx('hit')`, `m.mute(True)`
+  - 이 노트북에서 무음 wav로 시작, 바다 전환(이전 프로세스 종료), 효과음 2개 동시, 정지, TD 종료 시 자동 종료 확인. TD 안에서는 미확인
+
 **설치**: 병합본 `.toe`에서 Textport(`Alt+T`)에 한 줄 실행 → 출력 확인 → `Ctrl+S`.
 ```python
 exec(open(project.folder + '/Scripts/td/scene/setup.py', encoding='utf-8').read())

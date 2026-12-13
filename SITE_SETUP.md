@@ -288,6 +288,7 @@ python run_bridge.py            # 또는 start_bridge.bat 더블클릭 (python�
   - 프로젝터(HDMI)를 연결하면 Windows 출력 장치가 프로젝터로 바뀐다 (12/14: PT-VMZ61로 바뀌어 있었음). 출력 장치를 스피커로 되돌린 뒤 **TD를 다시 켠다**. 다시 켜기 전에는 TD 신호는 나오는데 소리가 안 나고, 볼륨 믹서에 TouchDesigner가 안 보였다 (2026-12-14 사용자 확인: 재시작 후 정상)
   - 12/14 TD 재시작 뒤에도 다시 안 들림(TD 안 신호는 있음) -> 엄마 목소리는 `count_event`가 **winsound로 Windows 기본 출력 장치에 직접 재생** (`MOM_WINSOUND = True`, wav만. 아니면 `mom_voice` 노드). 출력 장치를 스피커로 두기만 하면 됨
   - 12/14 목소리가 fall보다 늦게 들림(녹음 앞 무음 1.8초) -> 앞 0.15초, 뒤 0.5초만 남김 (2.14초). 원본은 `assets/temp/mom_voice_orig_1214.wav`. 앞이 잘리면 무음을 조금 늘린다
+  - 배경음/효과음(`sound_ctl`, 12/14)도 winsound로 Windows 기본 출력 장치에 나감 (wav만, Python314의 pythonw 필요). 출력 장치를 바꾼 뒤에는 `op('/project1/sound_ctl').module.reopen()`
   - `mom_voice`는 wav 권장. 휴대폰 녹음(m4a)은 wav로 바꿔 넣는다 (12/14: 44.1kHz 모노, 앞 무음 1.8초, 5.3초)
 - [ ] 존 3 위치에서 웹캠 거리 기준(`MIN_SW`)이 맞는지
 

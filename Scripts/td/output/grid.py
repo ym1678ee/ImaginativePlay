@@ -86,7 +86,8 @@ def grid(on=True, faces='front,side,floor', w=1280, h=720, raw=False):
         m = op('/project1/%s_map' % f)
         if m is not None and not raw:
             r = (m.par.vec0valuez.eval(), m.par.vec0valuew.eval())
-            g = _grid_node('grid_test_' + f, round(r[0] * m.width), round(r[1] * m.height))
+            k = m.par.vec1valuey.eval() or 1.0       # 화면 비율 보정 (16:10 바닥 등). 격자 칸이 실제로 정사각형이 되게
+            g = _grid_node('grid_test_' + f, round(r[0] * m.width * k), round(r[1] * m.height))
             if m.fetch('grid_src', None) is None and m.inputs:
                 m.store('grid_src', m.inputs[0].path)
             m.inputConnectors[0].connect(g)

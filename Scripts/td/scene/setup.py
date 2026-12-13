@@ -155,7 +155,7 @@ def _scene_setup():
     rp = get('floor_ripple', selectTOP, X0 + 450, Y0 - 700)
     setp(rp, top='/project1/lidar/ripple_img')
     flc = get('floor_comp', overTOP, X0 + 650, Y0 - 700)
-    wire(flc, [rp, bgs['floor']])
+    wire(flc, [rp, P.op('floor_map') or bgs['floor']])     # 바닥 비율 맞춤(aspect('floor'))을 했으면 유지
     setp(flc, prefit='fill', outputresolution='custom', resolutionw=1280, resolutionh=720)
     flo = get('floor_out', nullTOP, X0 + 850, Y0 - 700)
     wire(flo, [flc])

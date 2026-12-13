@@ -63,7 +63,8 @@ def _relink_assets():
             o.par.file = p
             if p.lower().endswith(VIDEO_EXT):
                 pm = _set_menu(o, 'playmode', ['sequential'], warn)
-                ex = _set_menu(o, 'extendright', ['loop', 'repeat', 'cycle'], warn)
+                exn = 'textendright' if getattr(o.par, 'textendright', None) is not None else 'extendright'   # TD 2025: textendright (Trim 페이지)
+                ex = _set_menu(o, exn, ['loop', 'repeat', 'cycle'], warn)
                 try:
                     o.par.play = True
                 except Exception as e:

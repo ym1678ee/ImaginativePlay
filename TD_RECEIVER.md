@@ -31,9 +31,10 @@
 | 주소 | 인자 | 빈도 | 의미 |
 | --- | --- | --- | --- |
 | `/foot/pos` | `id(int) u(float) v(float)` | 약 10Hz, 발마다 1개 | 발 위치 |
-| `/step/zone` | `zone_id(int)` + (보정이 있으면) `u v` | 이벤트 1회 | 해당 발판 밟음. `u v`는 존 중심의 투사 좌표 (물결 이펙트용, [TD_RIPPLE.md](TD_RIPPLE.md)) |
+| `/step/zone` | `zone_id(int)` + (보정이 있으면) `u v` | 이벤트 1회 | 해당 발판 밟음. `u v`는 존 중심의 투사 좌표 (물결 이펙트용, [TD_RIPPLE.md](TD_RIPPLE.md)). `config.json`의 `zones.effect_offset_mm`(mm, 바닥 그림 u/v 방향)만큼 옮겨서 보냄 (2026-12-14 현장 v +100: 발목 대신 발끝 쪽) |
 | `/trigger/pirate` | `1` | 이벤트 1회 | **B안에서는 사용하지 않음** (`zones.pirate_zone`을 null로 두면 아예 안 나감) |
 | `/bridge/status` | `0` 또는 `1` | 0.5초마다 | 브릿지 상태 |
+| `/zone/in` | `o0 o1 o2 o3` (0/1) | 바뀔 때 + 0.5초마다 | 존마다 지금 발이 올라가 있으면 1 (반경 x 1.2). TD `lidar/zone_in`(z0~z3, seen)에 저장, `swing_logic`이 존 3 위에서만 스윙을 셈 (2026-12-14, 설치: `Scripts/td/scene/zone_in_setup.py`) |
 
 ---
 

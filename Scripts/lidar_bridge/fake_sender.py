@@ -26,13 +26,14 @@ import time
 
 from pythonosc.udp_client import SimpleUDPClient
 
-# 시연용 경로: (u, v, 도착 시 보낼 존 id 또는 None). 왼쪽에서 오른쪽으로 지그재그 (config.json zones.list의 u, v와 같게)
+# 시연용 경로: (u, v, 도착 시 보낼 존 id 또는 None). config.json zones.list의 존 중심을 보정(calibration.json)으로 바꾼 u, v
+# 2026-12-13 현장 발판 실측 (센서 좌표 존 -> u, v), 센서 재설치 후 다시 잼
 WALK_PATH = [
-    (0.05, 0.50, None),
-    (0.20, 0.76, 0),
-    (0.46, 0.30, 1),
-    (0.65, 0.80, 2),
-    (0.89, 0.52, 3),
+    (0.76, -0.03, None),
+    (0.86, -0.13, 0),
+    (0.40, 0.12, 1),
+    (0.80, 0.40, 2),
+    (0.32, 0.72, 3),
 ]
 ZONE_UV = {zone: (u, v) for u, v, zone in WALK_PATH if zone is not None}  # 존 중심 (/step/zone의 u, v)
 WALK_SPEED = 0.25  # 초당 이동 거리 (0~1 단위)

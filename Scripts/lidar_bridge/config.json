@@ -27,16 +27,16 @@
     "poll_s": 1.0
   },
   "roi": {
-    "x_min": -1500,
-    "x_max": 1500,
-    "y_min": 1200,
-    "y_max": 3300
+    "x_min": -1080,
+    "x_max": 425,
+    "y_min": 262,
+    "y_max": 2475
   },
   "calibration": {
     "enabled": true,
     "file": "calibration.json",
     "targets": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]],
-    "canvas_aspect": 1.778,
+    "canvas_aspect": 0.743,
     "aspect_tolerance": 0.15,
     "capture_scans": 10,
     "max_spread_mm": 80
@@ -46,11 +46,12 @@
     "exit_scale": 1.2,
     "retrigger_s": 1.0,
     "pirate_zone": null,
+    "effect_offset_mm": {"u": 0, "v": 100},
     "list": [
-      {"id": 0, "u": 0.20, "v": 0.76, "r": 250},
-      {"id": 1, "u": 0.46, "v": 0.30, "r": 250},
-      {"id": 2, "u": 0.65, "v": 0.80, "r": 250},
-      {"id": 3, "u": 0.89, "v": 0.52, "r": 250}
+      {"id": 0, "x": -807, "y": 2188, "r": 250},
+      {"id": 1, "x": -216, "y": 1834, "r": 250},
+      {"id": 2, "x": -636, "y": 1257, "r": 250},
+      {"id": 3, "x": -59, "y": 797, "r": 250}
     ]
   },
   "background": {

@@ -85,14 +85,20 @@ def make_zone_tracker(cfg):
     return ZoneTracker(z["list"], z["dwell_ms"], z["exit_scale"], z["retrigger_s"])
 
 
-def zone_message(zid, zone_list, cal):
+def zone_message(zid, zone_list, cal, offset_mm=None):
     """/step/zone 인자: [zone_id] 또는 보정이 있으면 [zone_id, u, v] (존 중심의 투사 좌표).
-    앞의 zone_id는 그대로라 기존 수신부는 영향이 없고, TD는 u, v로 존 중심에서 이펙트를 시작할 수 있다."""
+    앞의 zone_id는 그대로라 기존 수신부는 영향이 없고, TD는 u, v로 존 중심에서 이펙트를 시작할 수 있다.
+    offset_mm = {"u": mm, "v": mm}: 이펙트 시작점을 바닥 그림 가로(u)/세로(v) 방향으로 옮긴다 (zones.effect_offset_mm).
+    존 판정 위치는 그대로이고 물결 같은 이펙트 위치만 바뀐다 (2026-12-13: 발목 대신 발끝 쪽에서 물결)."""
     args = [int(zid)]
     if cal is not None:
         for z in zone_list:
             if z["id"] == zid:
                 u, v = cal.apply(z["x"], z["y"])
+                if offset_mm:
+                    su, sv = cal.span_mm()
+                    u += float(offset_mm.get("u", 0)) / su
+                    v += float(offset_mm.get("v", 0)) / sv
                 args += [float(u), float(v)]
                 break
     return args
@@ -215,7 +221,7 @@ def run(driver, pipe, client, cfg, cal, logger=None, ls=None):
                     ox, oy = cal.apply(x, y) if cal else (x, y)
                     client.send_message("/foot/pos", [tid, float(ox), float(oy)])
             for zid in zt.update(feet, scan.t):
-                msg = zone_message(zid, cfg["zones"]["list"], cal)
+                msg = zone_message(zid, cfg["zones"]["list"], cal, cfg["zones"].get("effect_offset_mm"))
                 say(f"*** 존 진입: zone {zid}" + (f" -> 투사 ({msg[1]:.2f}, {msg[2]:.2f})" if len(msg) == 3 else ""))
                 stats.on_zone()
                 if client:

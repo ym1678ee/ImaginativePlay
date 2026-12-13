@@ -264,7 +264,7 @@ python run_bridge.py            # 또는 start_bridge.bat 더블클릭 (python�
   m.open_all()
   ```
 - [ ] TD 화면 번호는 0부터 (노트북 0). 아직 없는 면은 `floor=9`처럼 두면 건너뜀
-- [ ] 정면 비율 맞춤: `aspect('front', screen_w=1.5, screen_h=1.5, proj_w=2.66)` + `grid()`로 스크린 끝 맞추기 -> `grid(False)` -> `Ctrl+S` (TD 3-2)
+- [ ] 정면 비율 맞춤: `aspect('front', screen_w=1.6, screen_h=1.5, proj_w=2.66)` + `grid()`로 스크린 끝 맞추기 -> `grid(False)` -> `Ctrl+S` (TD 3-2)
 - [ ] 바닥 프로젝터(PT-VMZ61)는 Windows에서 **1920x1200** (다시 연결하면 1080으로 바뀔 수 있음)
 - [ ] 하루 시작 순서: 프로젝터 3대 켜기 -> 노트북 연결 -> Windows에서 4화면 모두 켜짐(회색 없음) 확인 -> TD 켜기
 

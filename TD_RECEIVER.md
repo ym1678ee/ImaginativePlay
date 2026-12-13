@@ -311,14 +311,14 @@ m.status()                            # 지금 상태
 exec(open(project.folder + '/Scripts/td/output/grid.py', encoding='utf-8').read())
 grid()                     # 열린 창에 격자 (흰 테두리, 정사각 칸, 초록 정원, 빨간 십자). grid(False)로 끄기
 exec(open(project.folder + '/Scripts/td/output/aspect.py', encoding='utf-8').read())
-aspect('front', screen_w=1.5, screen_h=1.5, proj_w=2.66, offset_x=0)   # 정면: 투사 2.66m 중 스크린 1.5 x 1.5m(1:1) 칸에만 영상, 양옆 검정
+aspect('front', screen_w=1.6, screen_h=1.5, proj_w=2.66, offset_x=0)   # 정면: 투사 2.66m 중 스크린 1.6 x 1.5m 칸에만 영상, 양옆 검정
 aspect_off('front')        # 원래대로
 ```
 - `aspect`는 `front_comp -> front_map(GLSL) -> front_out`으로 끼운다. 창과 격자는 계속 `front_out`을 보며, 값은 `front_map`에 저장된다 (`Ctrl+S`).
 - 비율 맞춤한 면에서 `grid()`는 스크린 칸 안에만 격자를 넣는다. 흰 테두리가 스크린 끝에 맞도록 `proj_w`(넓으면 크게), `offset_x`(오른쪽 +)를 고치고 `grid(faces='front')`를 다시 한다.
 - 격자를 켠 채로 저장하지 않는다 (`grid(False)` 뒤 `Ctrl+S`).
 - 다시 실행하면 넣지 않은 값은 지난번 값(`front_map`에 저장)을 쓴다. 바꿀 값만 넣는다.
-- 정면 스크린과 거실 영상(1080x1080)은 1:1 (2026-12-13 현장). 그림은 1:1로 받으면 잘림이 없다.
+- 정면 스크린은 1.6 x 1.5m (2026-12-13 현장 확인). 거실 정면 영상(1080x1080, 1:1)은 칸(약 16:15)을 채우느라 위아래가 약 3% 잘린다. 잘림 없이 하려면 그림을 16:15(768x720)로 받는다.
 - 측면은 2.66 x 1.5m(16:9) 전체를 쓰므로 비율 맞춤이 필요 없다.
 - 바닥: `aspect('floor', screen_w=2.3, screen_h=2.3, proj_w=3.68, proj_h=2.3)`로 16:10 프로젝터(PT-VMZ61, Windows 1920x1200) 가운데 정사각 칸에 바닥 영상(1:1)을 넣을 수 있다. 배경(`bg_floor -> floor_map -> floor_comp` 입력 1)만 바꾸므로 물결과 라이다 좌표는 그대로. 2026-12-13 현장에서 시험 후 `aspect_off('floor')`로 되돌림 (사용 여부 미정). 켜면 존(발판)이 칸 안(u 약 0.19~0.81)에 있어야 한다.
 

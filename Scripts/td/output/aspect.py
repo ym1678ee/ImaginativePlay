@@ -5,7 +5,7 @@
 #
 #  Textport에서:
 #    exec(open(project.folder + '/Scripts/td/output/aspect.py', encoding='utf-8').read())
-#    aspect('front')                                    정면 기본값 (스크린 1.5 x 1.5m(1:1), 투사 2.66 x 1.5m)
+#    aspect('front')                                    정면 기본값 (스크린 1.6 x 1.5m, 투사 2.66 x 1.5m)
 #    aspect('front', screen_w=1.6, proj_w=2.70)         현장에서 잰 값으로
 #    aspect('front', offset_x=0.05)                     스크린이 투사 가운데보다 5cm 오른쪽에 있으면 + (왼쪽이면 -)
 #    aspect('front', fill=False)                        영상을 자르지 않고 전체를 넣음 (남는 곳은 검정)
@@ -27,7 +27,7 @@
 ASPECT_OUTS = {'front': '/project1/front_out', 'side': '/project1/side_out', 'floor': '/project1/floor_comp'}
 ASPECT_INPUT = {'front': 0, 'side': 0, 'floor': 1}      # map을 끼울 입력 번호 (floor_comp 입력 1 = 배경 bg_floor)
 ASPECT_DEFAULTS = {
-    'front': dict(screen_w=1.5, screen_h=1.5, proj_w=2.66, proj_h=1.5),      # 정면 스크린 1:1 (2026-12-13 현장)
+    'front': dict(screen_w=1.6, screen_h=1.5, proj_w=2.66, proj_h=1.5),      # 정면 스크린 1.6 x 1.5m (2026-12-13 현장 확인)
     'side': dict(screen_w=2.66, screen_h=1.5, proj_w=2.66, proj_h=1.5),
     'floor': dict(screen_w=1.0, screen_h=1.0, proj_w=1.6, proj_h=1.0),
 }

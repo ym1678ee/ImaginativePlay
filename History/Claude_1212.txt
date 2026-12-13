@@ -1,5 +1,5 @@
 ===============================================================
-Claude 대화 정리: 현장 장비 준비(포트, 구매 목록, 충전기, 멀티탭), 프로젝터 연결, 격자, 정면 화면 비율 맞춤, 거실 영상 교체, 바닥 프로젝터 연결과 비율 시험, 바닥 사다리꼴, 라이다/웹캠 현장 세팅, 해적 발판 위에서만 스윙, 새 에셋(바다 영상, 해적 영상, 엄마 목소리), 소리 안 남 해결, 전환 2초, 화면 비율(128x128) 수정, 엄마 목소리 winsound, 엔딩 동시 전환, 바닥 영상, 배경음/효과음 (이머시브 미디어아트 전시)
+Claude 대화 정리: 현장 장비 준비(포트, 구매 목록, 충전기, 멀티탭), 프로젝터 연결, 격자, 정면 화면 비율 맞춤, 거실 영상 교체, 바닥 프로젝터 연결과 비율 시험, 바닥 사다리꼴, 라이다/웹캠 현장 세팅, 해적 발판 위에서만 스윙, 새 에셋(바다 영상, 해적 영상, 엄마 목소리), 소리 안 남 해결, 전환 2초, 화면 비율(128x128) 수정, 엄마 목소리 winsound, 엔딩 동시 전환, 바닥 영상, 배경음/효과음, 바다 음악 교체, 바닥 바다 조각(ocean1.8), 빛 파형 처음만 (이머시브 미디어아트 전시)
 작성: 2026-12-12 밤 ~ 12-14 (설치일 밤을 넘김) / 이전 정리: Claude_1118.txt, Claude_1202.txt, Claude_1206.txt, Claude_1211.txt
 ===============================================================
 
@@ -479,3 +479,70 @@ Claude 대화 정리: 현장 장비 준비(포트, 구매 목록, 충전기, 멀
 - 전체 흐름(소리 포함)과 FPS, Ctrl+S
 - 전시 노트북에 Python314(pythonw) 필요 (소리), assets/temp 백업
 - 36장, 31장의 나머지 (zone_in 결과, 웹캠 MIN_SW와 위치, 백업, Parsec, 충전기, 측면 화질)
+
+[이어서] 2026-12-14 새벽 (같은 세션): 바다 음악 교체, 디자인 팀 ocean1.8 바닥 통합, 빛 파형 처음만
+
+
+43. 바다 음악 교체 (sea_music2)
+---------------------------------------------------------------
+- 받은 파일 sea_music2.mp4 = 소리(AAC) + 영상, 10.05초 -> Windows MediaTranscoder로 소리만 sea_music.wav (48kHz 스테레오)
+- 이전 바다 음악은 assets/temp/sea_music_old_1214.wav로 보관. 반영: sound_ctl.reopen()
+- [확인] 최대 음량 0.28 (거실 음악 0.54의 절반), 앞 0.3초 커지고 끝 약 1초 작아져 무음 -> 10초마다 반복 때 비는 느낌 가능
+- [제안] 볼륨 약 1.9배, 끝 무음 자르기 (사용자 "좋아" 후 다음 작업으로, 아직 안 함)
+
+
+44. 디자인 팀 ocean1.8 + ocean_parts2 확인
+---------------------------------------------------------------
+- [확인] ocean_parts2 이미지 22장 = ocean_parts와 파일까지 같음
+- [확인] ocean1.8 (toeexpand 복사본, 1.7 원본과 비교):
+  * 조각 25 -> 22 (23~25 삭제, COUNT 22와 맞음). 거의 모든 조각 위치/크기 변경 (크기 약 절반, 가운데로)
+  * fit2~22 출력 1280x1280 정사각형, 1번만 transform1(sx 0.5, sy 0.4) 경유, comp1(입력 크기 = 1280x1280) -> fit26(세로 맞춤 640x1280) -> final
+    -> 정사각형 가운데 640폭만 보임 = 화면 x = 0.5 + 2 x tx
+  * execute1(마우스 한 점 좌우 밀기)은 1.7과 같음, 대기 출렁임 없음. sensor (0.39, 0.04, active 1)
+  * 문제 그대로: base.jpg 미전달, 이미지 경로 1~10 E:/ 절대, 11~22 상대 (둘 다 노트북에서 깨짐), 캔버스 640x1280 세로
+- 사용자 결정: 통째로 가져오기, 빛 링 물결 끄기, sea_floor 영상 위에 겹치기
+
+
+45. 통합 (ocean_install.py)
+---------------------------------------------------------------
+- Scripts/td/ocean/ocean_net_18.json: final까지 이어진 노드 92개(종류, 파라미터, 연결, 위치). 안 쓰는 execute1, fit1, screen, sensor 제외
+- Scripts/td/ocean/ocean_install.py: /project1/ocean에 그대로 생성(이미지 assets/ocean_parts2/, 배경 moviefilein1 빼고 투명),
+  sensor(꺼짐) + motion(ocean_motion.py), storage canvas/pieces/rot0/kxy
+  ocean_sel -> ocean_floor(Over: 조각 위 / bg_floor_sea 아래, 1280x720 fill) -> bg_floor 입력 1, floor_out <- bg_floor
+- 1차 실행: "모르는 노드 종류" (globals()에 TD 노드 클래스가 없음) -> 종류 직접 지정으로 수정 -> [확인: 사용자 보고] 바닥에 잘 보임
+- ocean_motion.py: kxy 좌표 배율(1.8 = 2, 1), 거실 단계(scene_mix 0)에서는 계산 멈춤(HIDE_SKIP)
+  [확인: 가짜 TD 환경] 발 위 조각 60px 밀림, 먼 조각 그대로, mix 0에서 정지
+- 사용자: 발판 밟을 때 일렁임 더 크게 -> WAVE_PUSH 45 -> 90, WAVE_WIDTH 90 -> 120
+- setup.py: 다시 실행해도 ocean_floor 연결 유지
+- [미확인] FPS (1280x1280 TOP 66개 + 대기 출렁임), 가로 바닥에 세로 캔버스가 늘어나 보이는 것(이전과 같음)
+- 커밋 d3ad11f
+
+
+46. 빛 파형은 처음 발판을 밟을 때만
+---------------------------------------------------------------
+- 사용자: 처음 밟았을 때는 빛 파형
+- ripple_gate_setup.py: ripple_gate(Constant CHOP gate) -> floor_ripple_gate(Cross: ripple_none 투명 <-> floor_ripple, 1280x720)
+  -> floor_comp 입력 0, floor_out <- floor_comp. premultiplied라 Level 투명도 대신 Cross
+- scene_ctl: to_sea에서 sea_t 기록, tick에서 gate = 1 (거실) 또는 처음 밟은 뒤 FIRST_RIPPLE_S 2.6초, 0.4초 페이드
+- 사용자: 거실로 돌아왔을 때 물결이 일어남(버그) -> 원인: 거실이면 항상 켬 -> 거실 + ready(발 3초 없음)일 때만
+- [확인: 가짜 TD 환경] 처음 밟음 2.6초 뒤 꺼짐, 바다에서 밟아도 0, 엔딩 뒤 발 있는 동안 0, 발 3초 없으면 다시 1
+- setup.py, ocean_install.py: gate가 있으면 빛 파형 연결 유지
+- [미확인] TD에서 ripple_gate_setup 설치/scene_ctl 교체 결과
+- 커밋 e03b0a0
+
+
+47. 커밋
+---------------------------------------------------------------
+- bcdf1e5 History (37~42장)
+- d3ad11f 바닥 바다 조각 (ocean_install.py, ocean_net_18.json, ocean_motion, setup.py)
+- e03b0a0 빛 파형 처음만 (ripple_gate_setup.py, scene_ctl, setup.py, ocean_install.py)
+- 이 기록
+- git에 넣지 않음: ocean1.8.toe(*.toe), assets/ocean_parts2, assets/temp(sea_music.wav 등)
+
+
+48. 남은 일
+---------------------------------------------------------------
+- TD: ripple_gate_setup 설치 확인, 전체 흐름(빛 파형 -> 바다 조각 -> 해적 -> 엔딩 -> 거실) + FPS, Ctrl+S
+- 바다 음악 볼륨/끝 무음 (43장 제안), hit 2회째(38장)
+- 디자인 팀: base.jpg, 최종 비율 캔버스 (지금은 640x1280 세로를 가로 바닥에 채움)
+- 42장 나머지 (Python314 필요, assets 백업, zone_in, 웹캠 MIN_SW, Parsec, 충전기, 측면 화질)

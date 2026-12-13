@@ -147,10 +147,10 @@ def _scene_setup():
     fc.nodeX, fc.nodeY = X0 + 650, Y0 - 400
     wire(fc, [lvl, bgs['front']])
     fo = get('front_out', nullTOP, X0 + 850, Y0 - 400)
-    wire(fo, [fc])
+    wire(fo, [P.op('front_map') or fc])     # 비율 맞춤(output/aspect.py)을 했으면 front_comp -> front_map -> front_out 유지
 
     so = get('side_out', nullTOP, X0 + 850, Y0 - 550)
-    wire(so, [bgs['side']])
+    wire(so, [P.op('side_map') or bgs['side']])
 
     rp = get('floor_ripple', selectTOP, X0 + 450, Y0 - 700)
     setp(rp, top='/project1/lidar/ripple_img')
